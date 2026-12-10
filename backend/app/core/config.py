@@ -2,6 +2,12 @@ import os
 from pathlib import Path
 from typing import Set, Dict, List
 
+from dotenv import load_dotenv
+
+# Resolve backend/.env relative to this file so uvicorn/alembic work from anywhere
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+load_dotenv(BASE_DIR / ".env")
+
 # Core application settings
 APP_TITLE: str = "HireLens API"
 APP_VERSION: str = "1.0.0"
@@ -31,8 +37,7 @@ raw_cors_origins: str = os.getenv(
 )
 CORS_ORIGINS: List[str] = [origin.strip() for origin in raw_cors_origins.split(",") if origin.strip()]
 
-# Base directories
-BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent
+# Base directories (BASE_DIR defined above for dotenv loading)
 UPLOAD_DIR: Path = BASE_DIR / "uploads"
 
 # Environment & Server Settings

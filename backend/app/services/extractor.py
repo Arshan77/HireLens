@@ -1,5 +1,5 @@
 import io
-import fitz  # PyMuPDF
+import pymupdf  # PyMuPDF
 import docx
 from docx.opc.exceptions import PackageNotFoundError
 import zipfile
@@ -9,11 +9,11 @@ from app.core.exceptions import FileExtractionError
 
 def extract_pdf_text(file_bytes: bytes) -> str:
     """
-    Extract text from a PDF document using PyMuPDF (fitz).
+    Extract text from a PDF document using PyMuPDF.
     Handles multi-page PDFs, encrypted/password-protected PDFs, and empty PDFs.
     """
     try:
-        doc = fitz.open(stream=file_bytes, filetype="pdf")
+        doc = pymupdf.open(stream=file_bytes, filetype="pdf")
     except Exception as e:
         raise FileExtractionError(f"Failed to open PDF document: {str(e)}")
 

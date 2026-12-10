@@ -137,7 +137,7 @@ npm run dev
 ### Backend Test Suite
 ```bash
 cd backend
-.\.venv\Scripts\pytest -v
+python -m pytest -v
 # Output: 117 passed, 3 warnings
 ```
 
@@ -158,7 +158,7 @@ npm run build
 ### Live PDF Download Verification
 ```bash
 cd backend
-.\.venv\Scripts\python tests\verify_live_pdf_download.py
+python scripts/verify_live_pdf_download.py
 # Output: Verified authenticated download, %PDF- binary header, 401 unauth guard, 404 isolation
 ```
 

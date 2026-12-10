@@ -175,7 +175,7 @@ To ensure this project serves as an exceptional flagship portfolio piece for pla
 | **Django (Python)** | Batteries-included, built-in ORM/Auth. | Heavyweight for stateless REST API + NLP processing pipeline; monolithic overhead. | Not Recommended |
 
 *Decision*: **FastAPI (Python 3.11+)**
-*Why*: Native integration with Python NLP libraries (spaCy, scikit-learn, PyPDF2/python-docx), async speed, Pydantic data validation, and clean RESTful modular routing via `APIRouter`.
+*Why*: Native integration with Python NLP libraries (TF-IDF (scikit-learn), PyPDF2/python-docx), async speed, Pydantic data validation, and clean RESTful modular routing via `APIRouter`.
 
 ---
 
@@ -208,10 +208,10 @@ To ensure this project serves as an exceptional flagship portfolio piece for pla
 
 | Option | Pros | Cons | Recommendation |
 | :--- | :--- | :--- | :--- |
-| **Hybrid Pipeline (spaCy + TF-IDF + Custom Tokenizer + Deterministic Scoring)** | 100% explainable, deterministic, fast (<1s), zero API cost, offline execution, easy to explain step-by-step math in interviews. | Requires well-crafted regex and taxonomy patterns. | **RECOMMENDED CORE** |
+| **Hybrid Pipeline (TF-IDF + Custom Tokenizer + Deterministic Scoring)** | 100% explainable, deterministic, fast (<1s), zero API cost, offline execution, easy to explain step-by-step math in interviews. | Requires well-crafted regex and taxonomy patterns. | **RECOMMENDED CORE** |
 | **Pure LLM API (OpenAI GPT-4 / Gemini API)** | Low initial code effort, natural language summary. | Non-deterministic "black box" scores, API cost, latency (3-10s), rate limits, zero algorithmic complexity to showcase. | **Optional Feedback Enhancement** |
 
-*Decision*: **Hybrid Engine (Primary: spaCy + scikit-learn TF-IDF + Regex Taxonomy Engine; Secondary: Optional API for Qualitative Summary)**
+*Decision*: **Hybrid Engine (Primary: sklearn TF-IDF + Regex Taxonomy Engine; Secondary: Optional API for Qualitative Summary)**
 *Why*: Allows the student to explain vector space models, cosine similarity, Jaccard index, TF-IDF, and regex NER during interviews instead of just saying "I called an LLM API."
 
 ---
@@ -299,8 +299,8 @@ Step-by-step process when a user clicks "Analyze Resume":
                                              └── Projects
 
   Step 5: Entity & Skill Extraction
-  Structured Text ──► spaCy NLP + Skill Taxonomy DB ──► Extracted Skill Set: R_skills = {Python, Docker, React, PostgreSQL}
-  Job Description ──► spaCy NLP + Skill Taxonomy DB ──► Target Skill Sets: 
+  Structured Text ──► Regex taxonomy + Skill Taxonomy DB ──► Extracted Skill Set: R_skills = {Python, Docker, React, PostgreSQL}
+  Job Description ──► Regex taxonomy + Skill Taxonomy DB ──► Target Skill Sets: 
                                                          ├── Required Skills: J_req = {Python, FastApi, Docker, PostgreSQL}
                                                          └── Preferred Skills: J_pref = {Kubernetes, Redis}
 
@@ -693,7 +693,7 @@ We follow a multi-tier testing strategy using `pytest` for backend and `vitest` 
 ### Phase 2: NLP & Explainable Matching Engine
 * **Goal**: Implement the skill taxonomy engine, TF-IDF cosine similarity vectorizer, ATS health analyzer, and composite scoring algorithm.
 * **Features**:
-  * Skill taxonomy dictionary & spaCy NER tokenizer.
+  * Skill taxonomy dictionary & Regex tokenizer.
   * Jaccard & weighted skill match sub-score.
   * TF-IDF & Cosine Similarity vector space sub-score.
   * ATS structural check (action verbs, metrics, section presence).
@@ -808,7 +808,7 @@ This section equips the student with the technical terminology, architectural re
 * **Frontend**: React (Vite) + Tailwind CSS + Lucide Icons + Recharts
 * **Backend**: Python 3.11 + FastAPI + Pydantic + Uvicorn
 * **Database**: PostgreSQL (SQLAlchemy ORM + Alembic) with SQLite dev fallback
-* **NLP & Text Matching**: spaCy + scikit-learn (TF-IDF) + PyPDF2 / pdfplumber + python-docx
+* **NLP & Text Matching**: sklearn (TF-IDF) + PyPDF2 / pdfplumber + python-docx
 * **Authentication**: OAuth2 with JWT + PassLib (bcrypt)
 
 ### Recommended Architecture

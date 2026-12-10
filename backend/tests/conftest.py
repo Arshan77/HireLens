@@ -1,6 +1,6 @@
 import io
 import pytest
-import fitz  # PyMuPDF
+import pymupdf  # PyMuPDF
 import docx
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -79,7 +79,7 @@ def create_test_user(db):
 def create_sample_pdf_bytes():
     """Factory fixture creating valid synthetic sample PDF resume bytes in memory."""
     def _create(text: str = None, page_count: int = 1) -> bytes:
-        doc = fitz.open()
+        doc = pymupdf.open()
         default_text = (
             "Alex Mercer\n"
             "Email: alex.mercer@example.com | Phone: +1-555-0199 | San Francisco, CA\n"
