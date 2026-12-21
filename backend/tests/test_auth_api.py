@@ -174,3 +174,54 @@ def test_cors_preflight_and_registration_origin(client):
     assert post_res.status_code == 201
     assert post_res.headers.get("access-control-allow-origin") == "http://localhost:5174"
 
+
+
+def test_change_password_then_login_with_new_password(client, create_test_user):
+    user_info = create_test_user(email="rotate@example.com", password="OldPassword123!")
+    headers = user_info["headers"]
+
+    # Wrong current password is rejected
+    bad = client.post(
+        "/api/v1/auth/change-password",
+        json={"current_password": "NotTheOldOne", "new_password": "NewPassword123!"},
+        headers=headers,
+    )
+    assert bad.status_code == 401
+
+    ok = client.post(
+        "/api/v1/auth/change-password",
+        json={"current_password": "OldPassword123!", "new_password": "NewPassword123!"},
+        headers=headers,
+    )
+    assert ok.status_code == 200
+
+    # Old password no longer works, new one does
+    old_login = client.post(
+        "/api/v1/auth/login",
+        data={"username": "rotate@example.com", "password": "OldPassword123!"},
+    )
+    assert old_login.status_code == 401
+
+    new_login = client.post(
+        "/api/v1/auth/login",
+        data={"username": "rotate@example.com", "password": "NewPassword123!"},
+    )
+    assert new_login.status_code == 200
+
+
+def test_change_password_requires_auth(client):
+    res = client.post(
+        "/api/v1/auth/change-password",
+        json={"current_password": "whatever1", "new_password": "NewPassword123!"},
+    )
+    assert res.status_code == 401
+
+
+def test_change_password_rejects_short_password(client, create_test_user):
+    user_info = create_test_user(email="shortchange@example.com", password="OldPassword123!")
+    res = client.post(
+        "/api/v1/auth/change-password",
+        json={"current_password": "OldPassword123!", "new_password": "short"},
+        headers=user_info["headers"],
+    )
+    assert res.status_code == 422

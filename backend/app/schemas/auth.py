@@ -21,6 +21,18 @@ class UserLoginRequest(BaseModel):
     password: str = Field(..., description="User password")
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., min_length=1, description="Existing password")
+    new_password: str = Field(..., min_length=8, max_length=128, description="New password (min 8 characters)")
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_password_byte_length(cls, v: str) -> str:
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("Password cannot exceed 72 UTF-8 bytes.")
+        return v
+
+
 class TokenResponse(BaseModel):
     access_token: str = Field(..., description="JWT Bearer access token")
     token_type: str = Field(default="bearer", description="Token type")

@@ -8,7 +8,12 @@ from app.core.security import create_access_token, get_password_hash, verify_pas
 from app.db.database import get_db
 from app.models.user import User
 from app.repositories import user_repository
-from app.schemas.auth import TokenResponse, UserRegisterRequest, UserResponse
+from app.schemas.auth import (
+    ChangePasswordRequest,
+    TokenResponse,
+    UserRegisterRequest,
+    UserResponse,
+)
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 
@@ -64,6 +69,28 @@ async def login(
 
     token = create_access_token(subject=user.id)
     return TokenResponse(access_token=token, token_type="bearer")
+
+
+@router.post(
+    "/change-password",
+    status_code=status.HTTP_200_OK,
+    summary="Change the password of the signed-in account",
+)
+async def change_password(
+    payload: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Current password is incorrect.",
+        )
+
+    current_user.password_hash = get_password_hash(payload.new_password)
+    db.add(current_user)
+    db.commit()
+    return {"message": "Password updated."}
 
 
 @router.get(
