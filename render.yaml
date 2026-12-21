@@ -1,6 +1,10 @@
 # Render Blueprint — API + static frontend.
 # Database: Neon Postgres (free tier, does not expire). Render's own free Postgres expires after 30 days.
 # Create a Neon project, copy its connection string, and paste it as DATABASE_URL when Render prompts.
+#
+# NOTE: the bare names hirelens-api / hirelens-frontend are taken by another Render account,
+# so live hosts get a suffix. Keep CORS_ORIGINS, ALLOWED_HOSTS, VITE_API_URL and the CSP
+# connect-src below in sync with the addresses shown on each service's dashboard page.
 services:
   - type: web
     name: hirelens-api
@@ -26,9 +30,9 @@ services:
       - key: JWT_ACCESS_TOKEN_EXPIRE_MINUTES
         value: "1440"
       - key: CORS_ORIGINS
-        value: "https://hirelens-frontend.onrender.com"
+        value: "https://hirelens-frontend-ik65.onrender.com"
       - key: ALLOWED_HOSTS
-        value: "hirelens-api.onrender.com"
+        value: "hirelens-api-f2re.onrender.com"
 
   - type: web
     name: hirelens-frontend
@@ -38,9 +42,9 @@ services:
     staticPublishPath: ./dist
     envVars:
       - key: VITE_API_URL
-        value: "https://hirelens-api.onrender.com"
+        value: "https://hirelens-api-f2re.onrender.com"
       - key: VITE_API_BASE_URL
-        value: "https://hirelens-api.onrender.com"
+        value: "https://hirelens-api-f2re.onrender.com"
     routes:
       - type: rewrite
         source: /*
@@ -57,4 +61,4 @@ services:
         value: strict-origin-when-cross-origin
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://hirelens-api.onrender.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://hirelens-api-f2re.onrender.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
