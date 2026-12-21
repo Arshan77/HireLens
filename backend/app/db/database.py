@@ -1,30 +1,26 @@
-import logging
-
-from sqlalchemy import create_engine
-from sqlalchemy.orm import declarative_base, sessionmaker
 from typing import Generator
+
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import declarative_base, sessionmaker
 
 from app.core.config import DATABASE_URL
 
-logger = logging.getLogger(__name__)
+IS_SQLITE = DATABASE_URL.startswith("sqlite")
 
-# SQLite requires check_same_thread=False for multi-threading in FastAPI dev
-connect_args = {"check_same_thread": False} if "sqlite" in DATABASE_URL else {}
+# SQLite requires check_same_thread=False for multi-threading in FastAPI dev.
+# No silent fallback: a bad DATABASE_URL must fail at boot, not write to the wrong DB.
+engine = create_engine(
+    DATABASE_URL,
+    connect_args={"check_same_thread": False} if IS_SQLITE else {},
+    pool_pre_ping=True,
+)
 
-# ponytail: pre_ping + retry on first connect in get_db; upgrade path = Alembic on boot.
-try:
-    engine = create_engine(
-        DATABASE_URL,
-        connect_args=connect_args,
-        pool_pre_ping=True,
-    )
-except Exception as exc:
-    logger.warning(f"Failed to create DB engine for {DATABASE_URL!r}: {exc}; falling back to SQLite")
-    engine = create_engine(
-        "sqlite:///./hirelens.db",
-        connect_args={"check_same_thread": False},
-        pool_pre_ping=True,
-    )
+if IS_SQLITE:
+    @event.listens_for(engine, "connect")
+    def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -32,10 +28,7 @@ Base = declarative_base()
 
 
 def get_db() -> Generator:
-    """
-    FastAPI dependency that yields a transactional SQLAlchemy database session.
-    Closes the session automatically when request completes.
-    """
+    """Yield a SQLAlchemy session per request and always close it."""
     db = SessionLocal()
     try:
         yield db

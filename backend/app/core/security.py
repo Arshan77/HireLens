@@ -1,9 +1,10 @@
+from datetime import datetime, timedelta, timezone
+from typing import Any, Optional
+
 import bcrypt
 import jwt
-from datetime import datetime, timedelta, timezone
-from typing import Optional, Any
 
-from app.core.config import JWT_SECRET_KEY, JWT_ALGORITHM, JWT_ACCESS_TOKEN_EXPIRE_MINUTES
+from app.core.config import JWT_ACCESS_TOKEN_EXPIRE_MINUTES, JWT_ALGORITHM, JWT_SECRET_KEY
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -29,7 +30,7 @@ def get_password_hash(password: str) -> str:
     pwd_bytes = password.encode("utf-8")
     if len(pwd_bytes) > 72:
         raise ValueError("Password cannot exceed 72 UTF-8 bytes.")
-    
+
     salt = bcrypt.gensalt(rounds=12)
     hashed = bcrypt.hashpw(pwd_bytes, salt)
     return hashed.decode("utf-8")

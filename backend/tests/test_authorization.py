@@ -1,4 +1,3 @@
-import pytest
 
 
 def test_cross_user_data_isolation(client, create_test_user, create_sample_pdf_bytes):

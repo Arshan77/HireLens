@@ -1,6 +1,8 @@
 from datetime import datetime
 from typing import Optional
+
 from pydantic import BaseModel, Field
+
 
 class SectionData(BaseModel):
     contact: str = Field(default="", description="Contact information found in the resume")

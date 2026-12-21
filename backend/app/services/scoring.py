@@ -1,4 +1,4 @@
-from app.schemas.analysis import ScoreBreakdown, ScoreWeights
+from app.schemas.analysis import ScoreWeights
 
 
 def calculate_composite_score(
@@ -10,9 +10,9 @@ def calculate_composite_score(
 ) -> float:
     """
     Calculate the overall weighted composite match score.
-    
+
     Formula:
-        Overall = (w_skill * skill_score) + (w_text * text_sim_score) + 
+        Overall = (w_skill * skill_score) + (w_text * text_sim_score) +
                   (w_exp * exp_score) + (w_ats * ats_score)
     """
     raw_composite = (

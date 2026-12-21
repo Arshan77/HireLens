@@ -1,6 +1,7 @@
 import re
-from typing import Dict, List, Set, Tuple
-from app.schemas.analysis import AtsQualityBreakdown, AtsDetailBreakdown, AtsRecommendation
+from typing import List, Set
+
+from app.schemas.analysis import AtsDetailBreakdown, AtsQualityBreakdown, AtsRecommendation
 from app.services.section_parser import parse_resume_sections
 
 ACTION_VERBS_LIST: List[str] = [
@@ -41,7 +42,7 @@ def analyze_ats_quality(resume_text: str) -> AtsQualityBreakdown:
     # 1. Section Completeness Check
     parsed_sections = parse_resume_sections(resume_text)
     standard_sections = ["contact", "summary", "skills", "experience", "education", "projects"]
-    
+
     sections_found: List[str] = []
     sections_missing: List[str] = []
 
@@ -102,12 +103,12 @@ def generate_ats_recommendations(
     """
     Generate actionable, conservative ATS recommendations based on detected
     structure, action verbs, quantifiable metrics, and HireLens length heuristics.
-    
+
     Adheres strictly to factual, non-subjective phrasing without claiming
     definitive automated ATS rejection.
     """
     recommendations: List[AtsRecommendation] = []
-    
+
     if not resume_text or not resume_text.strip():
         recommendations.append(
             AtsRecommendation(

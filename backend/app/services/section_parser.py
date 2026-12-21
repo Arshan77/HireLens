@@ -1,5 +1,6 @@
 import re
 from typing import Dict
+
 from app.schemas.resume import SectionData
 
 # Regex patterns for canonical section headers
@@ -34,7 +35,7 @@ SECTION_HEADER_PATTERNS = {
 def parse_resume_sections(cleaned_text: str) -> SectionData:
     """
     Parse cleaned resume text into structured sections using heuristic header detection.
-    
+
     Sections recognized:
     - contact
     - summary
@@ -43,7 +44,7 @@ def parse_resume_sections(cleaned_text: str) -> SectionData:
     - education
     - projects
     - certifications
-    
+
     Fails gracefully returning empty strings for undetected sections.
     """
     sections_map: Dict[str, list[str]] = {

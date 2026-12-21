@@ -1,9 +1,10 @@
 import re
 
+
 def clean_text(raw_text: str) -> str:
     """
     Clean and normalize raw extracted resume text.
-    
+
     Steps:
     1. Normalize special unicode space characters and tabs.
     2. Normalize line endings (\r\n -> \n).

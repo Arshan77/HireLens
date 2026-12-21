@@ -1,9 +1,10 @@
 import uuid
-from datetime import datetime
-from sqlalchemy import Column, String, Float, DateTime, ForeignKey, JSON
+
+from sqlalchemy import JSON, Column, DateTime, Float, ForeignKey, String
 from sqlalchemy.orm import relationship
 
 from app.db.database import Base
+from app.db.dttm import utcnow
 
 
 class Analysis(Base):
@@ -15,7 +16,7 @@ class Analysis(Base):
     job_description_id = Column(String(36), ForeignKey("job_descriptions.id", ondelete="CASCADE"), nullable=False, index=True)
     overall_score = Column(Float, nullable=False)
     result_json = Column(JSON, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False, index=True)
 
     # Relationships
     user = relationship("User", back_populates="analyses")

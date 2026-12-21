@@ -1,5 +1,6 @@
-from typing import Dict, List, Set, Tuple, Any
-from app.schemas.analysis import SkillMatchDetails, SkillAliasMatch
+from typing import List, Tuple
+
+from app.schemas.analysis import SkillAliasMatch, SkillMatchDetails
 from app.services.skill_extractor import extract_skills_with_metadata
 
 
@@ -11,12 +12,12 @@ def evaluate_skill_match(
 ) -> Tuple[float, List[str], List[str], List[str], SkillMatchDetails, List[str]]:
     """
     Perform deterministic skill matching using set intersection and skill coverage scoring.
-    
+
     Formula:
         Required Skill Coverage = |R ∩ J_required| / |J_required| * 100
         Preferred Skill Coverage = |R ∩ J_preferred| / |J_preferred| * 100
         Skill Score = (0.80 * Required Coverage) + (0.20 * Preferred Coverage)
-    
+
     Returns:
         Tuple[
             skill_score: float (0-100),
@@ -28,7 +29,7 @@ def evaluate_skill_match(
         ]
     """
     warnings: List[str] = []
-    
+
     set_r = set(resume_skills)
     set_req = set(required_jd_skills)
     set_pref = set(preferred_jd_skills)

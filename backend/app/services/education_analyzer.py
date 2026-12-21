@@ -1,41 +1,45 @@
 import re
-from typing import Tuple, Optional, Dict
+from typing import Dict, List, Optional, Tuple
+
 from app.schemas.analysis import EducationAlignment
 
-DEGREE_LEVELS: Dict[str, Tuple[int, str]] = {
-    "phd": (3, "Doctorate / PhD"),
-    "ph.d": (3, "Doctorate / PhD"),
-    "doctorate": (3, "Doctorate / PhD"),
-    "m.tech": (2, "Master's Degree"),
-    "mtech": (2, "Master's Degree"),
-    "m.e": (2, "Master's Degree"),
-    "me": (2, "Master's Degree"),
-    "m.sc": (2, "Master's Degree"),
-    "msc": (2, "Master's Degree"),
-    "m.s": (2, "Master's Degree"),
-    "ms": (2, "Master's Degree"),
-    "mca": (2, "Master's Degree"),
-    "master": (2, "Master's Degree"),
-    "masters": (2, "Master's Degree"),
-    "b.tech": (1, "Bachelor's Degree"),
-    "btech": (1, "Bachelor's Degree"),
-    "b.e": (1, "Bachelor's Degree"),
-    "be": (1, "Bachelor's Degree"),
-    "b.sc": (1, "Bachelor's Degree"),
-    "bsc": (1, "Bachelor's Degree"),
-    "b.s": (1, "Bachelor's Degree"),
-    "bs": (1, "Bachelor's Degree"),
-    "b.a": (1, "Bachelor's Degree"),
-    "ba": (1, "Bachelor's Degree"),
-    "bca": (1, "Bachelor's Degree"),
-    "bachelor": (1, "Bachelor's Degree"),
-    "bachelors": (1, "Bachelor's Degree"),
+DEGREE_LEVELS: Dict[int, str] = {
+    3: "Doctorate / PhD",
+    2: "Master's Degree",
+    1: "Bachelor's Degree",
 }
 
-DEGREE_PATTERNS = [
-    re.compile(r"\b(Ph\.?D\.?|Doctorate)\b", re.IGNORECASE),
-    re.compile(r"\b(M\.?Tech|M\.?E|M\.?Sc|M\.?S|MCA|Master's|Masters|Master)\b", re.IGNORECASE),
-    re.compile(r"\b(B\.?Tech|B\.?E|B\.?Sc|B\.?S|B\.?A|BCA|Bachelor's|Bachelors|Bachelor)\b", re.IGNORECASE),
+# Abbreviations are case-sensitive and dotted forms require the dot, so common
+# words like "me", "be", "ms excel" or "Scrum Master" are not read as degrees.
+_DOCTORATE = re.compile(r"\b(?:Ph\.?\s?D\.?|Doctorate|Doctoral)\b", re.IGNORECASE)
+_MASTERS = re.compile(
+    r"(?:\b(?:M\.?Tech|MTech|M\.Sc|MSc|MCA)\b)"
+    r"|(?:\bM\.\s?E\.?\b)"
+    r"|(?:\bM\.\s?S\.?\b)"
+    r"|(?:\bMS\s+(?:in|degree)\b)"
+    r"|(?:\b(?:Master(?:'s|\u2019s)?|Masters)\s+(?:of|in|degree)\b)",
+    re.IGNORECASE,
+)
+_MASTERS_CASE_SENSITIVE = re.compile(r"\bM\.\s?E\.?\b|\bM\.\s?S\.?\b|\bMS\s+(?:in|degree)\b")
+_BACHELORS = re.compile(
+    r"(?:\b(?:B\.?Tech|BTech|B\.Sc|BSc|BCA)\b)"
+    r"|(?:\bB\.\s?E\.?\b)"
+    r"|(?:\bB\.\s?S\.?\b)"
+    r"|(?:\bB\.\s?A\.?\b)"
+    r"|(?:\bBS\s+(?:in|degree)\b)"
+    r"|(?:\bBA\s+(?:in|degree)\b)"
+    r"|(?:\b(?:Bachelor(?:'s|\u2019s)?|Bachelors)\s+(?:of|in|degree)\b)",
+    re.IGNORECASE,
+)
+_BACHELORS_CASE_SENSITIVE = re.compile(
+    r"\bB\.\s?E\.?\b|\bB\.\s?S\.?\b|\bB\.\s?A\.?\b|\bBS\s+(?:in|degree)\b|\bBA\s+(?:in|degree)\b"
+)
+
+# (rank, case-sensitive pattern or None, case-insensitive pattern or None)
+DEGREE_PATTERNS: List[Tuple[int, Optional[re.Pattern], Optional[re.Pattern]]] = [
+    (3, None, _DOCTORATE),
+    (2, _MASTERS_CASE_SENSITIVE, _MASTERS),
+    (1, _BACHELORS_CASE_SENSITIVE, _BACHELORS),
 ]
 
 
@@ -48,31 +52,22 @@ def extract_degree_level(text: str) -> Optional[Tuple[int, str]]:
         return None
 
     highest_rank = 0
-    highest_degree = None
+    for rank, cs_pattern, ci_pattern in DEGREE_PATTERNS:
+        matched = (cs_pattern is not None and cs_pattern.search(text)) or (
+            ci_pattern is not None and ci_pattern.search(text)
+        )
+        if matched and rank > highest_rank:
+            highest_rank = rank
 
-    for pattern in DEGREE_PATTERNS:
-        match = pattern.search(text)
-        if match:
-            raw_match = match.group(1).lower().replace("'", "").strip()
-            level_tuple = DEGREE_LEVELS.get(raw_match)
-            if level_tuple:
-                rank, name = level_tuple
-                if rank > highest_rank:
-                    highest_rank = rank
-                    highest_degree = name
-
-    if highest_degree:
-        return highest_rank, highest_degree
-
+    if highest_rank:
+        return highest_rank, DEGREE_LEVELS[highest_rank]
     return None
 
 
 def evaluate_education_alignment(
     resume_text: str, job_description_text: str
 ) -> EducationAlignment:
-    """
-    Evaluate education alignment between candidate resume and job description.
-    """
+    """Evaluate education alignment between candidate resume and job description."""
     req_tuple = extract_degree_level(job_description_text)
     cand_tuple = extract_degree_level(resume_text)
 
@@ -91,14 +86,13 @@ def evaluate_education_alignment(
                 status="aligned",
                 explanation=f"Candidate degree ({cand_degree}) satisfies requirement ({req_degree}).",
             )
-        else:
-            return EducationAlignment(
-                required_degree=req_degree,
-                candidate_degree=cand_degree,
-                score=50.0,
-                status="below_requirement",
-                explanation=f"Candidate degree ({cand_degree}) is below required level ({req_degree}).",
-            )
+        return EducationAlignment(
+            required_degree=req_degree,
+            candidate_degree=cand_degree,
+            score=50.0,
+            status="below_requirement",
+            explanation=f"Candidate degree ({cand_degree}) is below required level ({req_degree}).",
+        )
 
     if req_degree and not cand_degree:
         return EducationAlignment(

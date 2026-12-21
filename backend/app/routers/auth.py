@@ -2,19 +2,19 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
-from app.db.database import get_db
-from app.schemas.auth import (
-    UserRegisterRequest,
-    UserLoginRequest,
-    TokenResponse,
-    UserResponse,
-)
-from app.repositories import user_repository
-from app.core.security import get_password_hash, verify_password, create_access_token
 from app.core.auth_dependency import get_current_user
+from app.core.ratelimit import rate_limit
+from app.core.security import create_access_token, get_password_hash, verify_password
+from app.db.database import get_db
 from app.models.user import User
+from app.repositories import user_repository
+from app.schemas.auth import TokenResponse, UserRegisterRequest, UserResponse
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
+
+# Throttle credential endpoints per IP: registration and login brute force.
+register_limit = rate_limit("auth-register", limit=5, window_seconds=3600)
+login_limit = rate_limit("auth-login", limit=10, window_seconds=900)
 
 
 @router.post(
@@ -22,9 +22,9 @@ router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Register a new user account",
+    dependencies=[Depends(register_limit)],
 )
 async def register(payload: UserRegisterRequest, db: Session = Depends(get_db)):
-    # 1. Normalize email & check duplicate
     existing_user = user_repository.get_user_by_email(db, email=payload.email)
     if existing_user:
         raise HTTPException(
@@ -32,15 +32,8 @@ async def register(payload: UserRegisterRequest, db: Session = Depends(get_db)):
             detail="A user with this email address already exists.",
         )
 
-    # 2. Hash password securely
     password_hash = get_password_hash(payload.password)
-
-    # 3. Create user
-    user = user_repository.create_user(
-        db=db, email=payload.email, password_hash=password_hash
-    )
-
-    return user
+    return user_repository.create_user(db=db, email=payload.email, password_hash=password_hash)
 
 
 @router.post(
@@ -48,6 +41,7 @@ async def register(payload: UserRegisterRequest, db: Session = Depends(get_db)):
     response_model=TokenResponse,
     status_code=status.HTTP_200_OK,
     summary="Authenticate user and issue JWT access token",
+    dependencies=[Depends(login_limit)],
 )
 async def login(
     form_data: OAuth2PasswordRequestForm = Depends(),

@@ -1,6 +1,6 @@
-import pytest
 from datetime import timedelta
-from app.core.security import create_access_token, get_password_hash, verify_password
+
+from app.core.security import create_access_token
 
 
 def test_register_user_success(client):
@@ -95,7 +95,7 @@ def test_password_not_silently_truncated(client, create_test_user):
 
 
 def test_login_success(client, create_test_user):
-    user_info = create_test_user(email="bob@example.com", password="MySecretPassword123!")
+    create_test_user(email="bob@example.com", password="MySecretPassword123!")
     response = client.post(
         "/api/v1/auth/login",
         data={"username": "bob@example.com", "password": "MySecretPassword123!"},

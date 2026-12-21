@@ -1,10 +1,11 @@
 from typing import Optional
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
-from app.db.database import get_db
 from app.core.security import decode_access_token
+from app.db.database import get_db
 from app.models.user import User
 
 # Mandatory OAuth2 Scheme (returns HTTP 401 if token missing/invalid)

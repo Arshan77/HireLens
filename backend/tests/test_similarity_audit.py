@@ -1,8 +1,7 @@
-import pytest
-from app.services.text_similarity import compute_text_similarity, preprocess_for_similarity, TECH_STOP_WORDS
-from app.services.analysis_engine import run_resume_job_analysis
 from sklearn.feature_extraction.text import TfidfVectorizer
 
+from app.services.analysis_engine import run_resume_job_analysis
+from app.services.text_similarity import TECH_STOP_WORDS, preprocess_for_similarity
 
 # Controlled Test Data
 STRONG_BACKEND_RESUME = """Rahul Mehta
@@ -133,8 +132,8 @@ def test_technical_terms_survive_preprocessing():
     for term in tech_terms:
         preprocessed = preprocess_for_similarity(term)
         assert preprocessed.strip(), f"Term {term} preprocessed to empty string"
-        
-        matrix = vectorizer.fit_transform([preprocessed])
+
+        vectorizer.fit_transform([preprocessed])
         features = list(vectorizer.get_feature_names_out())
         assert len(features) > 0, f"Term '{term}' lost all tokens during vectorization"
 

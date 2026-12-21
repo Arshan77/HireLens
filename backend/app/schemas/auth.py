@@ -1,10 +1,11 @@
 from datetime import datetime
-from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class UserRegisterRequest(BaseModel):
     email: EmailStr = Field(..., description="User registration email address")
-    password: str = Field(..., min_length=6, description="Password (min 6 characters)")
+    password: str = Field(..., min_length=8, max_length=128, description="Password (min 8 characters)")
 
     @field_validator("password")
     @classmethod

@@ -1,17 +1,23 @@
 from datetime import datetime
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel, Field
+
+# Bound request sizes: a job description over 20k chars is a paste error or abuse.
+MAX_RESUME_TEXT_CHARS = 60_000
+MAX_JD_TEXT_CHARS = 20_000
+MAX_JOB_TITLE_CHARS = 200
 
 
 class AnalysisPreviewRequest(BaseModel):
-    resume_text: str = Field(..., description="Cleaned resume text to analyze")
-    job_description_text: str = Field(..., description="Target job description text")
+    resume_text: str = Field(..., max_length=MAX_RESUME_TEXT_CHARS, description="Cleaned resume text to analyze")
+    job_description_text: str = Field(..., max_length=MAX_JD_TEXT_CHARS, description="Target job description text")
 
 
 class RunAnalysisRequest(BaseModel):
-    resume_id: str = Field(..., description="ID of previously uploaded resume owned by user")
-    job_title: Optional[str] = Field(None, description="Optional target job title")
-    job_description_text: str = Field(..., description="Target job description text")
+    resume_id: str = Field(..., min_length=1, max_length=36, description="ID of previously uploaded resume owned by user")
+    job_title: Optional[str] = Field(None, max_length=MAX_JOB_TITLE_CHARS, description="Optional target job title")
+    job_description_text: str = Field(..., max_length=MAX_JD_TEXT_CHARS, description="Target job description text")
 
 
 class ScoreBreakdown(BaseModel):

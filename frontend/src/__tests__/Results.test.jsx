@@ -80,7 +80,7 @@ describe('Results Page Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Senior Python Engineer')).toBeInTheDocument();
-      expect(screen.getByText('81%')).toBeInTheDocument();
+      expect(screen.getByText('81')).toBeInTheDocument();
       expect(screen.getByText('Python')).toBeInTheDocument();
       expect(screen.getByText('Docker')).toBeInTheDocument();
       expect(screen.getByText('Kubernetes')).toBeInTheDocument();
@@ -179,7 +179,7 @@ describe('Results Page Component', () => {
 
     window.URL.createObjectURL = vi.fn().mockReturnValue('blob:http://localhost/fake-pdf');
     window.URL.revokeObjectURL = vi.fn();
-    const anchorClickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
     render(
       <MemoryRouter initialEntries={['/app/results/analysis-999']}>

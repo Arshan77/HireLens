@@ -1,15 +1,16 @@
 import io
-import pytest
-import pymupdf  # PyMuPDF
+
 import docx
+import pymupdf  # PyMuPDF
+import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
-from fastapi.testclient import TestClient
 
+from app.core.security import create_access_token, get_password_hash
 from app.db.database import Base, get_db
 from app.main import app
-from app.core.security import create_access_token, get_password_hash
 from app.models.user import User
 
 # In-memory SQLite database engine for testing
@@ -21,6 +22,16 @@ test_engine = create_engine(
     poolclass=StaticPool,
 )
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limiter():
+    """Rate limits are per-process; reset between tests so counts do not bleed."""
+    from app.core.ratelimit import limiter
+
+    limiter.reset()
+    yield
+    limiter.reset()
 
 
 @pytest.fixture(scope="function")

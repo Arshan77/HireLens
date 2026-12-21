@@ -1,7 +1,9 @@
 import re
-from typing import Tuple, List
-from sklearn.feature_extraction.text import TfidfVectorizer, ENGLISH_STOP_WORDS
+from typing import List, Tuple
+
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+
 from app.schemas.analysis import TextSimilarityDetails
 from app.services.cleaner import clean_text
 
@@ -42,14 +44,14 @@ def compute_text_similarity(
     """
     Compute Term Frequency Vector Space Model & Cosine Similarity between
     resume text and job description text.
-    
+
     Uses use_idf=False to avoid the 2-document IDF inversion penalty,
     preserves technical symbols/terms, and evaluates cosine similarity.
-    
+
     Formula:
         cosine(A, B) = (A . B) / (||A|| ||B||)
         score = cosine(A, B) * 100.0
-    
+
     Returns:
         Tuple[
             similarity_score: float (0.0 to 100.0),
@@ -85,10 +87,10 @@ def compute_text_similarity(
             token_pattern=r"(?u)\b[a-zA-Z0-9_]+\b",
         )
         tfidf_matrix = vectorizer.fit_transform([r_clean, j_clean])
-        
+
         sim_matrix = cosine_similarity(tfidf_matrix[0:1], tfidf_matrix[1:2])
         raw_similarity = float(sim_matrix[0][0])
-        
+
         # Scale to 0-100 percentage
         score = round(max(0.0, min(100.0, raw_similarity * 100.0)), 1)
     except ValueError as e:

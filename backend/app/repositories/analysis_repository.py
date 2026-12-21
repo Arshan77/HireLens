@@ -1,4 +1,5 @@
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Optional
+
 from sqlalchemy.orm import Session
 
 from app.models.analysis import Analysis
@@ -11,8 +12,10 @@ def create_analysis(
     job_description_id: str,
     overall_score: float,
     result_json: Dict[str, Any],
+    *,
+    commit: bool = True,
 ) -> Analysis:
-    """Create and persist a user-owned analysis record."""
+    """Create a user-owned analysis record. Pass commit=False to join a caller's transaction."""
     analysis = Analysis(
         user_id=user_id,
         resume_id=resume_id,
@@ -21,8 +24,11 @@ def create_analysis(
         result_json=result_json,
     )
     db.add(analysis)
-    db.commit()
-    db.refresh(analysis)
+    if commit:
+        db.commit()
+        db.refresh(analysis)
+    else:
+        db.flush()
     return analysis
 
 
@@ -41,20 +47,14 @@ def get_user_analyses(
 
 
 def get_analysis_by_id(db: Session, analysis_id: str, user_id: str) -> Optional[Analysis]:
-    """
-    Retrieve single analysis record by ID ONLY if owned by user_id.
-    Strict user isolation.
-    """
+    """Retrieve single analysis record by ID ONLY if owned by user_id. Strict user isolation."""
     return db.query(Analysis).filter(
         Analysis.id == analysis_id, Analysis.user_id == user_id
     ).first()
 
 
 def delete_analysis_by_id(db: Session, analysis_id: str, user_id: str) -> bool:
-    """
-    Delete single analysis record by ID ONLY if owned by user_id.
-    Returns True if deleted, False if not found or unauthorized.
-    """
+    """Delete single analysis record by ID ONLY if owned by user_id."""
     record = get_analysis_by_id(db=db, analysis_id=analysis_id, user_id=user_id)
     if not record:
         return False

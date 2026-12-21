@@ -12,7 +12,6 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from app.core.config import DATABASE_URL
 from app.db.database import Base
-import app.models  # Ensures all ORM models are imported for metadata reflection
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

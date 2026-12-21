@@ -1,4 +1,3 @@
-from fastapi import HTTPException, status
 
 class HireLensException(Exception):
     """Base exception class for HireLens application."""

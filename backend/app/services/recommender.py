@@ -1,15 +1,15 @@
 import re
-from typing import Dict, List, Set, Optional, Tuple, Any
-from app.schemas.analysis import (
-    SkillGapRecommendation,
-    RoleRecommendation,
-    AtsRecommendation,
-    UnifiedRecommendation,
-    ExperienceAlignment,
-    EducationAlignment,
-)
-from app.services.skill_taxonomy import normalize_skill_name, get_skill_category
+from typing import Any, Dict, List, Optional, Set, Tuple
 
+from app.schemas.analysis import (
+    AtsRecommendation,
+    EducationAlignment,
+    ExperienceAlignment,
+    RoleRecommendation,
+    SkillGapRecommendation,
+    UnifiedRecommendation,
+)
+from app.services.skill_taxonomy import get_skill_category, normalize_skill_name
 
 # =====================================================================
 # 1. ROLE TAXONOMY DEFINITION
@@ -88,14 +88,14 @@ def compute_role_score(
 ) -> Tuple[float, str, List[str], List[str], str]:
     """
     Calculate deterministic role fit score for a specific role.
-    
+
     Formula:
         Role Score = 0.70 * core_coverage + 0.30 * supporting_coverage
         scaled to 0 - 100.
-        
+
         core_coverage = matched_core_skills / total_core_skills
         supporting_coverage = matched_supporting_skills / total_supporting_skills
-        
+
     Handles empty skill sets safely: if total_skills == 0, coverage = 0.0.
     """
     role_def = ROLE_TAXONOMY.get(role_name)
@@ -189,7 +189,7 @@ def generate_prioritized_skill_gaps(
 ) -> List[SkillGapRecommendation]:
     """
     Generate deterministic, prioritized skill gap recommendations.
-    
+
     Rules:
     - Only recommend skills present in the job description.
     - Avoid duplicates caused by aliases by canonicalizing all skills.
@@ -296,7 +296,7 @@ def generate_unified_recommendations(
     - skill_gap (from prioritized skill gaps)
     - ats / structure (from ATS analysis)
     - content (from experience and education alignment)
-    
+
     Deterministic ordering: High priority first, then Medium, then Low.
     """
     unified: List[UnifiedRecommendation] = []

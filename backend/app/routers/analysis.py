@@ -1,34 +1,36 @@
-from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
+from app.core.auth_dependency import get_current_user
+from app.core.exceptions import FileValidationError
+from app.core.ratelimit import rate_limit
 from app.db.database import get_db
+from app.models.user import User
+from app.repositories import analysis_repository, job_description_repository, resume_repository
 from app.schemas.analysis import (
+    AnalysisHistorySummary,
     AnalysisPreviewRequest,
     AnalysisPreviewResponse,
     RunAnalysisRequest,
-    AnalysisHistorySummary,
 )
 from app.services.analysis_engine import run_resume_job_analysis
 from app.services.pdf_generator import generate_analysis_pdf_report
-from app.core.exceptions import FileValidationError
-from app.core.auth_dependency import get_current_user
-from app.models.user import User
-from app.repositories import (
-    resume_repository,
-    job_description_repository,
-    analysis_repository,
-)
 
 router = APIRouter(prefix="/api/v1/analysis", tags=["Analysis Engine"])
+
+# Analysis is CPU-bound (scikit-learn + PDF); throttle to keep a free instance responsive.
+preview_limit = rate_limit("analysis-preview", limit=10, window_seconds=3600)
+run_limit = rate_limit("analysis-run", limit=30, window_seconds=3600)
+report_limit = rate_limit("analysis-report", limit=20, window_seconds=3600)
 
 
 @router.post(
     "/preview",
     response_model=AnalysisPreviewResponse,
     status_code=status.HTTP_200_OK,
-    summary="Stateless preview analysis endpoint for Phase 2 engine testing",
-    description="Accepts raw cleaned resume text and job description text to execute the complete explainable matching pipeline.",
+    summary="Stateless preview analysis endpoint",
+    description="Accepts raw cleaned resume text and job description text to execute the matching pipeline.",
+    dependencies=[Depends(preview_limit)],
 )
 async def preview_analysis(payload: AnalysisPreviewRequest):
     if not payload.resume_text or not payload.resume_text.strip():
@@ -48,7 +50,8 @@ async def preview_analysis(payload: AnalysisPreviewRequest):
     response_model=AnalysisPreviewResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Execute analysis engine and save result to database",
-    description="Runs Phase 2 analysis engine on an authenticated user's uploaded resume and job description, persisting the analysis result.",
+    description="Runs the analysis engine on an authenticated user's uploaded resume and job description, persisting the result.",
+    dependencies=[Depends(run_limit)],
 )
 async def run_and_save_analysis(
     payload: RunAnalysisRequest,
@@ -68,49 +71,57 @@ async def run_and_save_analysis(
     if not payload.job_description_text or not payload.job_description_text.strip():
         raise FileValidationError("Job description text cannot be empty.")
 
-    # 2. Persist Job Description
-    jd = job_description_repository.create_job_description(
-        db=db,
-        user_id=current_user.id,
-        raw_text=payload.job_description_text,
-        title=payload.job_title,
-    )
-
-    # 3. Run Analysis Engine
+    # 2. Run Analysis Engine (no DB writes yet, so a failure leaves nothing behind)
     analysis_result = run_resume_job_analysis(
         resume_text=resume.raw_text,
         job_description_text=payload.job_description_text,
     )
-
-    # 4. Save Analysis Record
     result_dict = analysis_result.model_dump()
-    analysis_record = analysis_repository.create_analysis(
-        db=db,
-        user_id=current_user.id,
-        resume_id=resume.id,
-        job_description_id=jd.id,
-        overall_score=analysis_result.overall_score,
-        result_json=result_dict,
-    )
 
-    # Add DB IDs and metadata to response
-    result_dict["id"] = analysis_record.id
-    result_dict["analysis_id"] = analysis_record.id
-    result_dict["resume_id"] = resume.id
-    result_dict["job_description_id"] = jd.id
-    result_dict["job_title"] = jd.title
-    result_dict["created_at"] = analysis_record.created_at.isoformat() if analysis_record.created_at else None
+    # 3. Persist JD + analysis in one transaction; roll back both on failure.
+    try:
+        jd = job_description_repository.create_job_description(
+            db=db,
+            user_id=current_user.id,
+            raw_text=payload.job_description_text,
+            title=payload.job_title,
+            commit=False,
+        )
 
-    # Persist updated IDs to stored result_json
-    analysis_record.result_json = result_dict
-    db.commit()
+        result_dict.update(
+            resume_id=resume.id,
+            job_description_id=jd.id,
+            job_title=jd.title,
+        )
 
+        analysis_record = analysis_repository.create_analysis(
+            db=db,
+            user_id=current_user.id,
+            resume_id=resume.id,
+            job_description_id=jd.id,
+            overall_score=analysis_result.overall_score,
+            result_json=result_dict,
+            commit=False,
+        )
+        result_dict.update(
+            id=analysis_record.id,
+            analysis_id=analysis_record.id,
+            created_at=analysis_record.created_at.isoformat() if analysis_record.created_at else None,
+        )
+        # Stored JSON carries the final IDs so PDF/report reads do not need a join.
+        analysis_record.result_json = result_dict
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    db.refresh(analysis_record)
     return AnalysisPreviewResponse(**result_dict)
 
 
 @router.get(
     "/history",
-    response_model=List[AnalysisHistorySummary],
+    response_model=list[AnalysisHistorySummary],
     status_code=status.HTTP_200_OK,
     summary="Get authenticated user's analysis history",
 )
@@ -123,21 +134,18 @@ async def get_analysis_history(
     records = analysis_repository.get_user_analyses(
         db, user_id=current_user.id, skip=skip, limit=limit
     )
-
-    history = []
-    for rec in records:
-        history.append(
-            AnalysisHistorySummary(
-                id=rec.id,
-                overall_score=rec.overall_score,
-                resume_id=rec.resume_id,
-                resume_filename=rec.resume.original_filename if rec.resume else None,
-                job_description_id=rec.job_description_id,
-                job_title=rec.job_description.title if rec.job_description else None,
-                created_at=rec.created_at,
-            )
+    return [
+        AnalysisHistorySummary(
+            id=rec.id,
+            overall_score=rec.overall_score,
+            resume_id=rec.resume_id,
+            resume_filename=rec.resume.original_filename if rec.resume else None,
+            job_description_id=rec.job_description_id,
+            job_title=rec.job_description.title if rec.job_description else None,
+            created_at=rec.created_at,
         )
-    return history
+        for rec in records
+    ]
 
 
 @router.get(
@@ -175,7 +183,7 @@ async def get_single_analysis(
     "/{analysis_id}/report",
     status_code=status.HTTP_200_OK,
     summary="Download PDF analysis report (authenticated & user isolated)",
-    description="Generates an in-memory PDF report from the stored analysis record. Strict user isolation enforced.",
+    dependencies=[Depends(report_limit)],
 )
 async def download_analysis_report(
     analysis_id: str,
@@ -208,10 +216,7 @@ async def download_analysis_report(
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Content-Type": "application/pdf",
-        },
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

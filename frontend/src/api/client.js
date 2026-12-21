@@ -59,7 +59,7 @@ export async function request(endpoint, options = {}) {
         if (errorData.error_type) {
           errorType = errorData.error_type;
         }
-      } catch (e) {
+      } catch {
         // Fallback if response is not JSON
       }
 

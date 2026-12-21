@@ -1,13 +1,14 @@
 import pytest
-from app.services.validator import sanitize_filename, validate_resume_file
+
 from app.core.exceptions import FileValidationError
+from app.services.validator import sanitize_filename, validate_resume_file
 
 
 def test_sanitize_filename():
     assert sanitize_filename("resume.pdf") == "resume.pdf"
     assert sanitize_filename("../../../etc/passwd.pdf") == "passwd.pdf"
     assert sanitize_filename("C:\\Users\\compu\\My Resume 2024.docx") == "My Resume 2024.docx"
-    
+
     with pytest.raises(FileValidationError):
         sanitize_filename("")
 

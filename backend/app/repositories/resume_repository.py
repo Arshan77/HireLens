@@ -1,4 +1,5 @@
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Optional
+
 from sqlalchemy.orm import Session
 
 from app.models.resume import Resume
@@ -34,8 +35,15 @@ def get_user_resumes(db: Session, user_id: str) -> List[Resume]:
 
 
 def get_resume_by_id(db: Session, resume_id: str, user_id: str) -> Optional[Resume]:
-    """
-    Retrieve single resume by ID ONLY if owned by user_id.
-    Prevents cross-user data access.
-    """
+    """Retrieve single resume by ID ONLY if owned by user_id. Prevents cross-user data access."""
     return db.query(Resume).filter(Resume.id == resume_id, Resume.user_id == user_id).first()
+
+
+def delete_resume_by_id(db: Session, resume_id: str, user_id: str) -> bool:
+    """Delete a resume owned by user_id. Its analyses cascade via the FK/relationship."""
+    resume = get_resume_by_id(db, resume_id=resume_id, user_id=user_id)
+    if not resume:
+        return False
+    db.delete(resume)
+    db.commit()
+    return True

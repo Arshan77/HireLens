@@ -1,19 +1,43 @@
 from typing import List, Optional
-from fastapi import APIRouter, File, UploadFile, Depends, HTTPException, status
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
-from app.db.database import get_db
-from app.schemas.resume import ResumeParseResponse, ResumeListItem
-from app.services.validator import validate_resume_file
-from app.services.extractor import extract_text_from_file
-from app.services.cleaner import clean_text
-from app.services.section_parser import parse_resume_sections
-from app.core.exceptions import FileValidationError
 from app.core.auth_dependency import get_current_user, get_optional_current_user
+from app.core.config import MAX_FILE_SIZE_BYTES
+from app.core.exceptions import FileValidationError
+from app.core.ratelimit import rate_limit
+from app.db.database import get_db
 from app.models.user import User
 from app.repositories import resume_repository
+from app.schemas.resume import ResumeListItem, ResumeParseResponse
+from app.services.cleaner import clean_text
+from app.services.extractor import extract_text_from_file
+from app.services.section_parser import parse_resume_sections
+from app.services.validator import validate_resume_file
 
 router = APIRouter(prefix="/api/v1/resumes", tags=["Resumes"])
+
+upload_limit = rate_limit("resume-upload", limit=20, window_seconds=3600)
+
+# Read in 1 MB chunks so an oversized upload is rejected before it fills memory.
+_CHUNK_SIZE = 1024 * 1024
+
+
+async def _read_capped(file: UploadFile, max_bytes: int) -> bytes:
+    chunks: List[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(_CHUNK_SIZE)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise FileValidationError(
+                f"File size exceeds maximum limit of {max_bytes // (1024 * 1024)} MB."
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 @router.post(
@@ -21,6 +45,7 @@ router = APIRouter(prefix="/api/v1/resumes", tags=["Resumes"])
     response_model=ResumeParseResponse,
     status_code=status.HTTP_200_OK,
     summary="Upload and parse a PDF or DOCX resume",
+    dependencies=[Depends(upload_limit)],
 )
 async def upload_resume(
     file: UploadFile = File(...),
@@ -30,7 +55,7 @@ async def upload_resume(
     if not file or not file.filename:
         raise FileValidationError("No file uploaded or filename missing.")
 
-    file_bytes = await file.read()
+    file_bytes = await _read_capped(file, MAX_FILE_SIZE_BYTES)
 
     # 1. Validate file
     safe_filename, file_type, file_size = validate_resume_file(
@@ -129,3 +154,23 @@ async def get_resume_detail(
         "created_at": resume.created_at,
         "uploaded_at": resume.created_at,
     }
+
+
+@router.delete(
+    "/{resume_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Delete a resume owned by current user (its analyses cascade)",
+)
+async def delete_resume(
+    resume_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    deleted = resume_repository.delete_resume_by_id(db, resume_id=resume_id, user_id=current_user.id)
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Resume not found or unauthorized.",
+        )
+
+    return {"message": "Resume deleted successfully.", "resume_id": resume_id}

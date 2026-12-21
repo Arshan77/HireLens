@@ -1,7 +1,7 @@
-import io
 import pytest
-from app.services.pdf_generator import generate_analysis_pdf_report
+
 from app.core import config
+from app.services.pdf_generator import generate_analysis_pdf_report
 
 
 def test_generate_pdf_report_direct():
@@ -204,7 +204,14 @@ def test_production_security_validation(monkeypatch):
     with pytest.raises(RuntimeError, match="Wildcard CORS"):
         config.validate_production_config()
 
+    # 2b. SQLite is rejected in production
+    monkeypatch.setattr(config, "CORS_ORIGINS", ["https://hirelens.com"])
+    monkeypatch.setattr(config, "DATABASE_URL", "sqlite:///./hirelens.db")
+    with pytest.raises(RuntimeError, match="PostgreSQL"):
+        config.validate_production_config()
+
     # 3. Valid production configuration passes
+    monkeypatch.setattr(config, "DATABASE_URL", "postgresql+psycopg://u:p@localhost:5432/hirelens")
     monkeypatch.setattr(config, "CORS_ORIGINS", ["https://hirelens.com", "https://app.hirelens.com"])
     config.validate_production_config()  # Should not raise
 

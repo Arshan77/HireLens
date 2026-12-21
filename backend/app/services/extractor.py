@@ -1,8 +1,9 @@
 import io
-import pymupdf  # PyMuPDF
-import docx
-from docx.opc.exceptions import PackageNotFoundError
 import zipfile
+
+import docx
+import pymupdf  # PyMuPDF
+from docx.opc.exceptions import PackageNotFoundError
 
 from app.core.exceptions import FileExtractionError
 
@@ -15,7 +16,7 @@ def extract_pdf_text(file_bytes: bytes) -> str:
     try:
         doc = pymupdf.open(stream=file_bytes, filetype="pdf")
     except Exception as e:
-        raise FileExtractionError(f"Failed to open PDF document: {str(e)}")
+        raise FileExtractionError(f"Failed to open PDF document: {e!s}") from e
 
     if doc.is_encrypted:
         # Attempt empty password decryption
@@ -35,7 +36,7 @@ def extract_pdf_text(file_bytes: bytes) -> str:
             if page_text:
                 text_parts.append(page_text)
     except Exception as e:
-        raise FileExtractionError(f"Error extracting text from PDF page: {str(e)}")
+        raise FileExtractionError(f"Error extracting text from PDF page: {e!s}") from e
     finally:
         doc.close()
 
@@ -57,9 +58,9 @@ def extract_docx_text(file_bytes: bytes) -> str:
         stream = io.BytesIO(file_bytes)
         doc = docx.Document(stream)
     except (PackageNotFoundError, zipfile.BadZipFile, KeyError, ValueError) as e:
-        raise FileExtractionError(f"Corrupted or invalid DOCX document: {str(e)}")
+        raise FileExtractionError(f"Corrupted or invalid DOCX document: {e!s}") from e
     except Exception as e:
-        raise FileExtractionError(f"Failed to parse DOCX document: {str(e)}")
+        raise FileExtractionError(f"Failed to parse DOCX document: {e!s}") from e
 
     text_parts = []
 

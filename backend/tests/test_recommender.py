@@ -1,21 +1,17 @@
-import pytest
+from app.schemas.analysis import (
+    ExperienceAlignment,
+)
+from app.services.analysis_engine import run_resume_job_analysis
+from app.services.ats_analyzer import (
+    analyze_ats_quality,
+    generate_ats_recommendations,
+)
 from app.services.recommender import (
-    ROLE_TAXONOMY,
     compute_role_score,
     evaluate_role_recommendations,
     generate_prioritized_skill_gaps,
     generate_unified_recommendations,
 )
-from app.services.ats_analyzer import (
-    analyze_ats_quality,
-    generate_ats_recommendations,
-)
-from app.services.analysis_engine import run_resume_job_analysis
-from app.schemas.analysis import (
-    ExperienceAlignment,
-    EducationAlignment,
-)
-
 
 # =====================================================================
 # 1. ROLE RECOMMENDATION ENGINE TESTS
@@ -117,7 +113,7 @@ def test_role_recommendation_deterministic_and_no_hallucinations():
     run2 = evaluate_role_recommendations(resume_skills)
 
     assert len(run1) == len(run2) == 8
-    for r1, r2 in zip(run1, run2):
+    for r1, r2 in zip(run1, run2, strict=False):
         assert r1.role == r2.role
         assert r1.score == r2.score
         assert r1.fit_level == r2.fit_level

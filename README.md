@@ -1,6 +1,6 @@
-# HireLens — AI-Powered Resume Analyzer & Job Matcher
+# HireLens — Resume Analyzer & Job Matcher
 
-HireLens is a full-stack, transparent, and explainable resume analysis platform designed for job seekers, graduates, and professionals. Unlike opaque black-box AI tools, HireLens uses a hybrid deterministic and NLP-driven matching engine that produces clear, mathematically grounded scores:
+HireLens is a full-stack, transparent, and explainable resume analysis platform designed for job seekers, graduates, and professionals. HireLens uses a deterministic matching engine (no LLM calls) that produces clear, mathematically grounded scores:
 
 - **40% Skill Match**: Required vs. preferred technical skills evaluated against an extensive domain taxonomy.
 - **30% Normalized Term-Frequency Cosine Similarity**: Evaluates textual and vocabulary similarity while remaining robust across document length variations.
@@ -13,24 +13,24 @@ HireLens is a full-stack, transparent, and explainable resume analysis platform 
 
 1. **Deterministic Matching Engine**:
    - Transparent, explainable scoring breakdown (Overall, Skill, Text Similarity, Experience/Education, ATS).
-   - Dynamic skill taxonomy covering 140+ tech skills across Frontend, Backend, Data, and AI/ML roles.
+   - Dynamic skill taxonomy covering 180+ tech skills across Frontend, Backend, Data, and AI/ML roles.
    - Comprehensive role recommendation ranking based strictly on extracted candidate skills.
 
 2. **Persistent Analyses & User Isolation**:
    - Secure JWT-based authentication with bcrypt password hashing (enforcing 72-byte truncation safety).
    - Strict server-side ownership enforcement on all uploaded resumes, job descriptions, and analyses.
 
-3. **PDF Report Generation (Phase 6)**:
-   - High-fidelity, publication-grade PDF report export generated on-demand via `reportlab`.
+3. **PDF Report Generation**:
+   - Branded PDF report export generated on-demand via `reportlab`.
    - Uses stored analysis data directly without rerunning compute-intensive matching.
    - Authenticated and strictly user-isolated (`GET /api/v1/analysis/{analysis_id}/report`).
-   - Clean, professional formatting including executive summary, radar/metric breakdowns, matched vs. missing skills, prioritized gaps, and unified recommendations.
+   - Includes score breakdown, matched vs. missing skills, prioritized gaps, and recommendations.
 
 4. **Production Configuration & Security**:
    - Environment-driven configuration (`ENVIRONMENT=development` vs `ENVIRONMENT=production`).
-   - Production validation: enforces strong cryptographic `JWT_SECRET_KEY` and rejects wildcard CORS origins.
-   - SQLite development fallback and managed PostgreSQL production readiness via Alembic migrations.
-   - API documentation Swagger/ReDoc automatically disabled in production mode.
+   - Production validation: enforces a strong `JWT_SECRET_KEY`, Postgres `DATABASE_URL`, explicit `https://` CORS origins, and rejects wildcard CORS.
+   - Rate limits on auth, uploads, and analysis endpoints; streaming 5 MB upload cap; per-user isolation on every resource.
+   - Security headers on API responses; Swagger/ReDoc disabled in production.
 
 ---
 
@@ -52,7 +52,6 @@ HireLens is a full-stack, transparent, and explainable resume analysis platform 
   - Tailwind CSS
   - React Router v6
   - Lucide React Icons
-  - Recharts
 
 ---
 
@@ -71,12 +70,12 @@ HireLens/
 │   │   ├── schemas/             # Pydantic validation schemas
 │   │   ├── services/            # Matching engine, parser, taxonomy, PDF generator
 │   │   └── main.py              # Application entry point
-│   ├── tests/                   # Pytest automated test suite (117 tests)
+│   ├── tests/                   # Pytest automated test suite (139 tests)
 │   ├── requirements.txt
 │   └── .env.example
 ├── frontend/
 │   ├── src/
-│   │   ├── api/                 # Axios API clients
+│   │   ├── api/                 # fetch-based API clients
 │   │   ├── components/          # Reusable UI components
 │   │   ├── context/             # AuthContext state
 │   │   ├── pages/               # Landing, Auth, Upload, Analyze, Results, History
@@ -137,8 +136,8 @@ npm run dev
 ### Backend Test Suite
 ```bash
 cd backend
-python -m pytest -v
-# Output: 117 passed, 3 warnings
+python -m pytest -q
+# Output: 139 passed
 ```
 
 ### Frontend Test Suite
@@ -164,22 +163,19 @@ python scripts/verify_live_pdf_download.py
 
 ---
 
-## Production Deployment Preparation
+## Going Live (Render Blueprint + Neon Postgres)
 
-1. **Frontend**:
-   - Host as static files (Vercel, Netlify, Cloudflare Pages, AWS S3/CloudFront).
-   - Set environment variable: `VITE_API_URL=https://api.yourdomain.com`.
+The repo ships `render.yaml` for Render and `vercel.json` for Vercel.
 
-2. **Backend**:
-   - Deploy as containerized FastAPI service (Render, Railway, Fly.io, AWS ECS, Google Cloud Run).
-   - Set environment variables:
-     - `ENVIRONMENT=production`
-     - `DEBUG=False`
-     - `PORT=8000` (or platform standard)
-     - `DATABASE_URL=postgresql+psycopg://user:password@host:5432/hirelens_db`
-     - `JWT_SECRET_KEY=<generate-strong-random-secret-key>`
-     - `CORS_ORIGINS=https://hirelens.yourdomain.com`
+1. **Database (Neon, free, no expiry)**: create a Neon project and copy the connection string (`postgresql://user:pass@ep-xxx.region.aws.neon.tech/neondb?sslmode=require`). Render's own free Postgres expires after 30 days, so it is not used.
+2. **Render**: New -> Blueprint -> connect this repo. When prompted, paste the Neon URL as `DATABASE_URL`. The blueprint creates `hirelens-api` (FastAPI, runs `alembic upgrade head` on boot, health check `/api/v1/health`) and `hirelens-frontend` (static Vite build).
+3. **CORS**: `CORS_ORIGINS` and `ALLOWED_HOSTS` in `render.yaml` must match the real service URLs Render assigns. If the service names are taken, Render appends a suffix — update both values and the `connect-src` CSP entry to match.
+4. **Alternative frontend host (Vercel)**: import the repo, root directory `frontend`, env `VITE_API_URL` and `VITE_API_BASE_URL` = the Render API URL. Add the Vercel URL to `CORS_ORIGINS` on the API, and replace `https://hirelens-api.onrender.com` in the CSP `connect-src` if the API URL differs.
 
-3. **Database**:
-   - Managed PostgreSQL (Neon, Supabase, AWS RDS, Railway Postgres).
-   - Run `alembic upgrade head` during deployment build/release phase.
+Required production env vars on the API:
+
+- `ENVIRONMENT=production`
+- `DATABASE_URL=postgresql://...` (sqlite is rejected in production)
+- `JWT_SECRET_KEY=<at least 32 random chars; openssl rand -hex 32>`
+- `CORS_ORIGINS=https://<frontend-host>` (explicit `https://` origins, comma-separated)
+- `ALLOWED_HOSTS=<api-host>` (optional, recommended)

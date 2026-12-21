@@ -1,23 +1,24 @@
 from typing import List
+
 from app.schemas.analysis import (
     AnalysisPreviewResponse,
     ScoreBreakdown,
     ScoreWeights,
 )
-from app.services.skill_extractor import extract_skills
-from app.services.jd_analyzer import analyze_job_description_skills
-from app.services.skill_matching import evaluate_skill_match
-from app.services.text_similarity import compute_text_similarity
-from app.services.experience_analyzer import evaluate_experience_alignment
-from app.services.education_analyzer import evaluate_education_alignment
 from app.services.ats_analyzer import analyze_ats_quality, generate_ats_recommendations
 from app.services.cleaner import clean_text
-from app.services.scoring import calculate_composite_score
+from app.services.education_analyzer import evaluate_education_alignment
+from app.services.experience_analyzer import evaluate_experience_alignment
+from app.services.jd_analyzer import analyze_job_description_skills
 from app.services.recommender import (
-    generate_prioritized_skill_gaps,
     evaluate_role_recommendations,
+    generate_prioritized_skill_gaps,
     generate_unified_recommendations,
 )
+from app.services.scoring import calculate_composite_score
+from app.services.skill_extractor import extract_skills
+from app.services.skill_matching import evaluate_skill_match
+from app.services.text_similarity import compute_text_similarity
 
 
 def generate_deterministic_recommendations(
@@ -71,7 +72,7 @@ def run_resume_job_analysis(
 ) -> AnalysisPreviewResponse:
     """
     Main analysis engine pipeline orchestrator.
-    Executes skill extraction, JD analysis, Cosine Text Similarity, 
+    Executes skill extraction, JD analysis, Cosine Text Similarity,
     experience/education alignment, ATS health checks, composite scoring,
     and deterministic recommendations.
     """
@@ -82,7 +83,7 @@ def run_resume_job_analysis(
     # 1. Skill Extraction
     resume_skills = extract_skills(clean_resume)
     jd_skills_dict = analyze_job_description_skills(clean_jd)
-    
+
     req_jd_skills = jd_skills_dict["required_skills"]
     pref_jd_skills = jd_skills_dict["preferred_skills"]
 

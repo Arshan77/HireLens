@@ -31,15 +31,9 @@ export async function getResumeDetail(resumeId) {
 }
 
 export async function deleteResume(resumeId) {
-  // If backend implements DELETE endpoint or soft-delete
-  try {
-    return await request(`/api/v1/resumes/${resumeId}`, {
-      method: 'DELETE',
-    });
-  } catch (err) {
-    // Graceful fallback if endpoint is not implemented in backend Phase 3
-    return { message: 'Resume deleted', id: resumeId };
-  }
+  return request(`/api/v1/resumes/${resumeId}`, {
+    method: 'DELETE',
+  });
 }
 
 // Named aliases for compatibility

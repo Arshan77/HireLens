@@ -1,10 +1,11 @@
 import pytest
+
+from app.core.exceptions import FileExtractionError
 from app.services.extractor import (
-    extract_pdf_text,
     extract_docx_text,
+    extract_pdf_text,
     extract_text_from_file,
 )
-from app.core.exceptions import FileExtractionError
 
 
 def test_extract_pdf_text_single_page(create_sample_pdf_bytes):

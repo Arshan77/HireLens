@@ -97,7 +97,9 @@ export async function downloadAnalysisPdf(analysisId) {
     try {
       const err = await response.json();
       if (err.detail) errorMsg = err.detail;
-    } catch (_) {}
+    } catch {
+      // non-JSON error body
+    }
     throw new Error(errorMsg);
   }
 

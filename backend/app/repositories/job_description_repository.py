@@ -1,21 +1,26 @@
-from typing import List, Optional
+from typing import Optional
+
 from sqlalchemy.orm import Session
 
 from app.models.job_description import JobDescription
 
 
 def create_job_description(
-    db: Session, user_id: str, raw_text: str, title: Optional[str] = None
+    db: Session,
+    user_id: str,
+    raw_text: str,
+    title: Optional[str] = None,
+    *,
+    commit: bool = True,
 ) -> JobDescription:
-    """Create and persist a user-owned job description record."""
-    jd = JobDescription(
-        user_id=user_id,
-        title=title,
-        raw_text=raw_text,
-    )
+    """Create a user-owned job description record. Pass commit=False to join a caller's transaction."""
+    jd = JobDescription(user_id=user_id, title=title, raw_text=raw_text)
     db.add(jd)
-    db.commit()
-    db.refresh(jd)
+    if commit:
+        db.commit()
+        db.refresh(jd)
+    else:
+        db.flush()
     return jd
 
 

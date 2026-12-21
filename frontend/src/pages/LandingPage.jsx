@@ -1,177 +1,222 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
-import { FileText, Cpu, CheckCircle2, ArrowRight, ShieldCheck, Search, Target, Layers } from 'lucide-react';
+
+const TICKER = [
+  'Skill coverage',
+  'Text similarity',
+  'Experience',
+  'Resume structure',
+  'Role fit',
+  'Skill gaps',
+];
+
+const LEDGER = [
+  {
+    weight: '40',
+    unit: 'Skill coverage',
+    title: 'Which required skills you actually list',
+    body: 'Every skill in the job description is matched against yours, aliases and all. Required skills count more than preferred ones.',
+    notes: ['required vs preferred split', 'alias-aware matching', 'same taxonomy as role fit'],
+  },
+  {
+    weight: '30',
+    unit: 'Text similarity',
+    title: 'How close the wording runs',
+    body: 'A term-frequency cosine comparison of your resume against the posting, so vocabulary gaps show up before a recruiter finds them.',
+    notes: ['stop words removed', 'technical terms preserved', '0-100 scale'],
+  },
+  {
+    weight: '15',
+    unit: 'Experience',
+    title: 'Years and degree against the ask',
+    body: 'Required years are read from the posting; your tenure is calculated from dated roles only, never from education ranges.',
+    notes: ['dated work ranges', 'overlaps merged', 'degree level compared'],
+  },
+  {
+    weight: '15',
+    unit: 'Resume structure',
+    title: 'Whether a parser can read it',
+    body: 'Section completeness, action verbs, and quantified results. Nothing subjective, nothing invented.',
+    notes: ['six standard sections', 'action verb usage', 'metrics count'],
+  },
+];
+
+const STEPS = [
+  {
+    n: '1.',
+    title: 'Upload',
+    body: 'Drop in a PDF or DOCX up to 5 MB. Text and sections are parsed on the server, then stored with your account.',
+  },
+  {
+    n: '2.',
+    title: 'Paste the posting',
+    body: 'Add the full job description and an optional title. Required and preferred qualifications are separated automatically.',
+  },
+  {
+    n: '3.',
+    title: 'Read the report',
+    body: 'A per-criterion score, the skills you are missing, role fit, and a short ordered list of what to fix first.',
+  },
+];
+
+function MockReport() {
+  const bars = [
+    { label: 'Skill coverage', value: 82 },
+    { label: 'Text similarity', value: 64 },
+    { label: 'Experience', value: 100 },
+    { label: 'Resume structure', value: 88 },
+  ];
+
+  return (
+    <div className="mock-wrap" style={{ padding: '10px 0' }}>
+      <div className="mock">
+        <div className="big">
+          <b>74</b>
+          <span>overall match</span>
+        </div>
+        <div className="bars">
+          {bars.map((bar) => (
+            <div className="bar-row" key={bar.label}>
+              <span className="lbl">{bar.label}</span>
+              <span className="num">{bar.value}%</span>
+              <span className="trk">
+                <span className="fill" style={{ width: `${bar.value}%` }} />
+              </span>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div>
+            <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--ink-3)', marginBottom: 6 }}>Matched</p>
+            <div className="chips">
+              <span className="chip chip-good">Python</span>
+              <span className="chip chip-good">PostgreSQL</span>
+              <span className="chip chip-good">Docker</span>
+            </div>
+          </div>
+          <div>
+            <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--ink-3)', marginBottom: 6 }}>To add</p>
+            <div className="chips">
+              <span className="chip chip-bad">Kubernetes</span>
+              <span className="chip chip-warn">Redis</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
+    <div>
       <Navbar />
 
-      {/* Hero Section */}
-      <main className="flex-1">
-        <section className="pt-20 pb-16 md:pt-28 md:pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
-          <div className="inline-flex items-center space-x-2 bg-teal-50 border border-teal-200 px-3.5 py-1.5 rounded-full text-xs font-medium text-teal-800 mb-8">
-            <span className="w-2 h-2 rounded-full bg-teal-600 animate-pulse"></span>
-            <span>Deterministic & Explainable Resume Matching</span>
+      <main className="wrap">
+        <section className="hero">
+          <div className="hero-top">
+            <span className="eyebrow">
+              <i aria-hidden="true" />
+              Explainable by design
+            </span>
+            <h1>
+              Read your resume the way a recruiter <em>actually</em> will.
+            </h1>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-slate-900 max-w-4xl mx-auto leading-tight">
-            Know exactly where your resume stands.
-          </h1>
-
-          <p className="mt-6 text-lg sm:text-xl text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            Upload your resume and paste a job description to receive clear, objective feedback on skill coverage, experience alignment, and formatting quality.
-          </p>
-
-          <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              to="/app/analyze"
-              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 bg-teal-700 hover:bg-teal-800 text-white font-medium text-sm rounded-lg shadow-sm transition-colors group"
-            >
-              <span>Analyze your resume</span>
-              <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-
-            <a
-              href="#how-it-works"
-              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium text-sm rounded-lg shadow-sm transition-colors"
-            >
-              See how it works
-            </a>
-          </div>
-        </section>
-
-        {/* How It Works Section */}
-        <section id="how-it-works" className="py-16 bg-white border-y border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center max-w-2xl mx-auto mb-14">
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                Simple three-step analysis
-              </h2>
-              <p className="mt-3 text-slate-600 text-sm sm:text-base">
-                Get comprehensive insights into your job match in less than 30 seconds.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="bg-slate-50 p-8 rounded-xl border border-slate-200">
-                <div className="text-3xl font-bold text-teal-700 mb-4">01</div>
-                <h3 className="text-lg font-semibold text-slate-900 mb-2">Upload Resume</h3>
-                <p className="text-slate-600 text-sm leading-relaxed">
-                  Support for PDF and DOCX files up to 5 MB. Resume parsing extracts text and sections cleanly.
-                </p>
-              </div>
-
-              <div className="bg-slate-50 p-8 rounded-xl border border-slate-200">
-                <div className="text-3xl font-bold text-teal-700 mb-4">02</div>
-                <h3 className="text-lg font-semibold text-slate-900 mb-2">Add Job Description</h3>
-                <p className="text-slate-600 text-sm leading-relaxed">
-                  Paste the full job specification to identify key technical skills, experience requirements, and preferred qualifications.
-                </p>
-              </div>
-
-              <div className="bg-slate-50 p-8 rounded-xl border border-slate-200">
-                <div className="text-3xl font-bold text-teal-700 mb-4">03</div>
-                <h3 className="text-lg font-semibold text-slate-900 mb-2">Understand Your Match</h3>
-                <p className="text-slate-600 text-sm leading-relaxed">
-                  Review a broken-down score of skill coverage, text similarity, experience alignment, and missing requirements.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Feature Section */}
-        <section id="features" className="py-20 bg-slate-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center max-w-2xl mx-auto mb-16">
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                Objective scoring, zero fluff
-              </h2>
-              <p className="mt-3 text-slate-600 text-sm sm:text-base">
-                Four transparent criteria come together to form your match score.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div className="bg-white p-6 rounded-lg border border-slate-200 shadow-sm">
-                <div className="w-10 h-10 rounded-md bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700 mb-4">
-                  <Target className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-semibold text-slate-900 mb-2">Skill Coverage (40%)</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Direct match comparison between required skills in the job description and parsed skills on your resume.
-                </p>
-              </div>
-
-              <div className="bg-white p-6 rounded-lg border border-slate-200 shadow-sm">
-                <div className="w-10 h-10 rounded-md bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700 mb-4">
-                  <Search className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-semibold text-slate-900 mb-2">Text Similarity (30%)</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Calculated using TF-IDF term weighting and cosine similarity across your full document text.
-                </p>
-              </div>
-
-              <div className="bg-white p-6 rounded-lg border border-slate-200 shadow-sm">
-                <div className="w-10 h-10 rounded-md bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700 mb-4">
-                  <Layers className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-semibold text-slate-900 mb-2">Experience Alignment (15%)</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Evaluates total years of relevant work experience and degree requirements against the job opening.
-                </p>
-              </div>
-
-              <div className="bg-white p-6 rounded-lg border border-slate-200 shadow-sm">
-                <div className="w-10 h-10 rounded-md bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700 mb-4">
-                  <CheckCircle2 className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-semibold text-slate-900 mb-2">ATS Formatting Quality (15%)</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Heuristic analysis of resume structure, section completeness, action verbs, and quantifiable achievements.
-                </p>
-              </div>
-
-              <div className="bg-white p-6 rounded-lg border border-slate-200 shadow-sm">
-                <div className="w-10 h-10 rounded-md bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700 mb-4">
-                  <Cpu className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-semibold text-slate-900 mb-2">Missing Skills Breakdown</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Categorized list of missing required skills vs optional preferred skills so you know what to highlight.
-                </p>
-              </div>
-
-              <div className="bg-white p-6 rounded-lg border border-slate-200 shadow-sm">
-                <div className="w-10 h-10 rounded-md bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700 mb-4">
-                  <FileText className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-semibold text-slate-900 mb-2">Actionable Guidance</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Deterministic recommendations to refine your resume structure and address keyword gaps.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Transparency Section */}
-        <section className="py-16 bg-white border-t border-slate-200">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 text-slate-700 mb-6">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Transparent & Measurable Analysis
-            </h2>
-            <p className="mt-4 text-slate-600 leading-relaxed text-base">
-              HireLens is designed for clarity. We don't make unsubstantiated claims about guarantee results or secret ATS algorithms.
-              Instead, we provide exact mathematical breakdowns based on natural language processing and keyword matching so you can refine your application with confidence.
+          <div className="hero-sub">
+            <p>
+              Paste a job description and see where you stand: which required skills you cover, what your wording
+              misses, and what to fix first. Every number shows its work.
             </p>
+            <div className="cta">
+              <Link to="/register" className="btn btn-primary">
+                Analyze a resume
+              </Link>
+              <a href="#how-it-works" className="btn btn-ghost">
+                See how it works
+              </a>
+            </div>
+          </div>
+
+          <MockReport />
+
+          <div className="ticker" aria-hidden="true">
+            <div className="ticker-track">
+              {[...TICKER, ...TICKER].map((item, i) => (
+                <span key={`${item}-${i}`}>{item}</span>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="scoring" className="sec">
+          <div className="sec-head">
+            <h2>
+              Four criteria. One score. <em>No black box.</em>
+            </h2>
+            <p>
+              The same weighted formula every time, applied to the posting you paste. Nothing is generated by a model.
+            </p>
+          </div>
+
+          <div className="ledger">
+            {LEDGER.map((row, index) => (
+              <div className={`lrow${index === 0 ? ' lrow-lead' : ''}`} key={row.unit}>
+                <div className="lw">
+                  {row.weight}%
+                  <small>{row.unit}</small>
+                </div>
+                <div className="lname">
+                  <h3>{row.title}</h3>
+                  <p>{row.body}</p>
+                </div>
+                <div className="lspec">
+                  {row.notes.map((note) => (
+                    <span key={note}>
+                      <b>{note}</b>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section id="how-it-works" className="sec">
+          <div className="sec-head">
+            <h2>
+              Three steps, about <em>thirty seconds.</em>
+            </h2>
+            <p>You keep every report in your history, so you can compare versions of your resume.</p>
+          </div>
+
+          <div className="steps">
+            {STEPS.map((step) => (
+              <div className="stp" key={step.title}>
+                <span className="n">{step.n}</span>
+                <h3>{step.title}</h3>
+                <p>{step.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section id="transparency" className="sec" style={{ paddingBottom: 0 }}>
+          <div className="band">
+            <div>
+              <h2>
+                Know the gap before <em>you apply.</em>
+              </h2>
+              <p>
+                Free to start. Your resumes and reports stay tied to your account, and you can delete either at any
+                time.
+              </p>
+            </div>
+            <Link to="/register" className="btn">
+              Create an account
+            </Link>
           </div>
         </section>
       </main>

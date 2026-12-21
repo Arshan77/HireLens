@@ -1,13 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../components/layout/AppShell';
-import StatCard from '../components/common/StatCard';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import ErrorAlert from '../components/common/ErrorAlert';
 import { useAuth } from '../context/AuthContext';
 import { getAnalysisHistory } from '../api/analysis';
 import { getResumes } from '../api/resumes';
-import { FileText, PlusCircle, ArrowRight, History, BarChart2 } from 'lucide-react';
+import { ArrowRight, PlusCircle } from 'lucide-react';
+
+function scoreClass(score) {
+  if (score >= 75) return 'score s-good';
+  if (score >= 50) return 'score s-mid';
+  return 'score s-low';
+}
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -36,129 +41,112 @@ export default function DashboardPage() {
     fetchData();
   }, []);
 
-  const averageScore = history.length > 0
-    ? Math.round(history.reduce((acc, curr) => acc + (curr.overall_score || 0), 0) / history.length)
-    : null;
+  const averageScore =
+    history.length > 0
+      ? Math.round(history.reduce((acc, curr) => acc + (curr.overall_score || 0), 0) / history.length)
+      : null;
+
+  const name = user?.email?.split('@')[0] || 'there';
 
   return (
     <AppShell>
-      <div className="space-y-8">
-        {/* Welcome Banner */}
-        <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Welcome back, <span className="text-teal-700">{user?.email?.split('@')[0] || 'User'}</span>
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Upload a resume and job description to get an explainable match score.
-            </p>
-          </div>
-          <Link
-            to="/app/analyze"
-            className="inline-flex items-center px-4 py-2.5 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium rounded-lg shadow-sm transition-colors shrink-0"
-          >
-            <PlusCircle className="w-4 h-4 mr-2" />
-            Analyze Resume
-          </Link>
+      <div className="page-head">
+        <div>
+          <h1>Hello, {name}.</h1>
+          <p>Where your resume stands against the roles you have checked so far.</p>
         </div>
+        <Link to="/app/analyze" className="btn btn-primary">
+          <PlusCircle aria-hidden="true" />
+          New analysis
+        </Link>
+      </div>
 
-        {error && <ErrorAlert message={error} />}
+      {error && <ErrorAlert message={error} />}
 
-        {loading ? (
-          <LoadingSpinner label="Loading dashboard metrics..." />
-        ) : (
-          <>
-            {/* Stat Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-              <StatCard
-                title="Resumes Uploaded"
-                value={resumes.length}
-                icon={FileText}
-                subtitle="Active documents in your library"
-              />
-              <StatCard
-                title="Total Analyses"
-                value={history.length}
-                icon={History}
-                subtitle="Completed match evaluations"
-              />
-              <StatCard
-                title="Recent Avg Score"
-                value={averageScore !== null ? `${averageScore}%` : 'N/A'}
-                icon={BarChart2}
-                subtitle={history.length > 0 ? 'Based on recent evaluations' : 'No analyses performed yet'}
-              />
+      {loading ? (
+        <LoadingSpinner label="Loading your overview..." />
+      ) : (
+        <>
+          <section className="mast" aria-label="Overview numbers">
+            <div className="mast-score">
+              <span className="num">{averageScore !== null ? averageScore : '—'}</span>
+              <span className="cap">
+                <b>Average match</b> across your last {history.length || 0} analysis
+                {history.length === 1 ? '' : 'es'}
+              </span>
             </div>
-
-            {/* Recent Analyses Section */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="px-6 py-5 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-semibold text-slate-900">Recent Analyses</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">Your latest job compatibility evaluations</p>
-                </div>
-                {history.length > 0 && (
-                  <Link
-                    to="/app/history"
-                    className="text-xs font-medium text-teal-700 hover:text-teal-800 flex items-center"
-                  >
-                    View all <ArrowRight className="w-3 h-3 ml-1" />
-                  </Link>
-                )}
+            <div className="mast-list">
+              <div className="mast-item">
+                <span className="num">{resumes.length}</span>
+                <span className="lbl">Resumes in your library</span>
               </div>
+              <div className="mast-item">
+                <span className="num">{history.length}</span>
+                <span className="lbl">Recent reports</span>
+              </div>
+            </div>
+          </section>
 
-              {history.length === 0 ? (
-                <div className="p-12 text-center">
-                  <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-400 mb-4">
-                    <History className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-sm font-semibold text-slate-900 mb-1">No analyses yet</h3>
-                  <p className="text-xs text-slate-500 max-w-sm mx-auto mb-6">
-                    Start by uploading a resume and pasting a job description to see your match results.
-                  </p>
-                  <Link
-                    to="/app/analyze"
-                    className="inline-flex items-center px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-medium rounded-lg transition-colors"
-                  >
-                    <PlusCircle className="w-3.5 h-3.5 mr-1.5" />
-                    Start New Analysis
-                  </Link>
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-200">
-                  {history.map((item) => (
-                    <div
-                      key={item.id}
-                      className="px-6 py-4 flex items-center justify-between hover:bg-slate-50 transition-colors"
-                    >
-                      <div className="min-w-0 pr-4">
-                        <h3 className="text-sm font-medium text-slate-900 truncate">
-                          {item.job_title || 'Untitled Job Position'}
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {item.resume_filename ? item.resume_filename : 'Resume'} &bull;{' '}
-                          {new Date(item.created_at).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <div className="flex items-center space-x-4 shrink-0">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
-                          {Math.round(item.overall_score)}% Match
-                        </span>
-                        <Link
-                          to={`/app/results/${item.id}`}
-                          className="text-xs font-medium text-slate-600 hover:text-slate-900"
-                        >
-                          View Results
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+          <div className="list-open">
+            <div className="list-head">
+              <h2>Recent analyses</h2>
+              {history.length > 0 && (
+                <Link to="/app/history" className="link">
+                  View all <ArrowRight aria-hidden="true" />
+                </Link>
               )}
             </div>
-          </>
-        )}
-      </div>
+
+            {history.length === 0 ? (
+              <div className="empty">
+                <div className="ic" aria-hidden="true">
+                  <PlusCircle size={22} />
+                </div>
+                <h3>No analyses yet</h3>
+                <p>Upload a resume and paste a job description to get your first report.</p>
+                <Link to="/app/analyze" className="btn btn-primary btn-sm">
+                  Start an analysis
+                </Link>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Role</th>
+                      <th scope="col">Resume</th>
+                      <th scope="col">Date</th>
+                      <th scope="col">Score</th>
+                      <th scope="col" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.map((item) => (
+                      <tr key={item.id}>
+                        <td>
+                          <b>{item.job_title || 'Untitled role'}</b>
+                        </td>
+                        <td>{item.resume_filename || 'Resume'}</td>
+                        <td className="date">{new Date(item.created_at).toLocaleDateString()}</td>
+                        <td>
+                          <span className={scoreClass(item.overall_score)}>
+                            {Math.round(item.overall_score)}%
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <Link to={`/app/results/${item.id}`} className="link">
+                            Open <ArrowRight aria-hidden="true" />
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </AppShell>
   );
 }
