@@ -30,7 +30,7 @@ services:
       - key: JWT_ACCESS_TOKEN_EXPIRE_MINUTES
         value: "1440"
       - key: CORS_ORIGINS
-        value: "https://hirelens-frontend-ik65.onrender.com"
+        value: "https://hirelens-frontend-ik65.onrender.com,https://hirelens-blond-five.vercel.app"
       - key: ALLOWED_HOSTS
         value: "hirelens-api-f2re.onrender.com"
 
