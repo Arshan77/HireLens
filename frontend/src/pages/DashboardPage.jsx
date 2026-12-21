@@ -71,8 +71,8 @@ export default function DashboardPage() {
             <div className="mast-score">
               <span className="num">{averageScore !== null ? averageScore : '—'}</span>
               <span className="cap">
-                <b>Average match</b> across your last {history.length || 0} analysis
-                {history.length === 1 ? '' : 'es'}
+                <b>Average match</b> across your last {history.length || 0}{' '}
+                {history.length === 1 ? 'analysis' : 'analyses'}
               </span>
             </div>
             <div className="mast-list">
