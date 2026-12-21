@@ -19,8 +19,9 @@ def sanitize_filename(filename: str) -> str:
     if not filename:
         raise FileValidationError("Filename cannot be empty.")
 
-    # Strip path components to prevent path traversal
-    safe_name = os.path.basename(filename).strip()
+    # Strip path components to prevent path traversal. Windows clients send backslashes,
+    # which posixpath-based basename() keeps, so normalize them first.
+    safe_name = os.path.basename(filename.replace("\\", "/")).strip()
     # Replace dangerous characters
     safe_name = "".join(c for c in safe_name if c.isalnum() or c in "._- ")
     if not safe_name:
