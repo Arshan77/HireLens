@@ -100,7 +100,7 @@ async def run_and_save_analysis(
             resume_id=resume.id,
             job_description_id=jd.id,
             overall_score=analysis_result.overall_score,
-            result_json=result_dict,
+            result_json=dict(result_dict),  # copy so the later in-place update is not missed by SQLAlchemy
             commit=False,
         )
         result_dict.update(
@@ -208,6 +208,7 @@ async def download_analysis_report(
         candidate_name=getattr(current_user, "full_name", None) or current_user.email,
         resume_filename=resume_filename,
         job_title=job_title,
+        analysis_id=analysis_id,
     )
 
     safe_id = analysis_id.replace("-", "")[:8]

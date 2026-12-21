@@ -10,6 +10,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
     HRFlowable,
+    KeepTogether,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -59,11 +60,16 @@ def _join_escaped(values: Any) -> str:
     return ", ".join(_esc(v) for v in values) if values else ""
 
 
+def _dedupe_key(val: Any) -> str:
+    return " ".join(_safe_str(val).lower().split())
+
+
 def generate_analysis_pdf_report(
     analysis_data: Dict[str, Any],
     candidate_name: Optional[str] = None,
     resume_filename: Optional[str] = None,
     job_title: Optional[str] = None,
+    analysis_id: Optional[str] = None,
 ) -> bytes:
     """
     Generate an in-memory PDF report from stored analysis data.
@@ -113,6 +119,7 @@ def generate_analysis_pdf_report(
     story = []
 
     # 1. Header & branding
+    resolved_id = analysis_id or analysis_data.get("id") or analysis_data.get("analysis_id")
     header_data = [
         [
             Paragraph("HireLens", brand_style),
@@ -123,7 +130,7 @@ def generate_analysis_pdf_report(
         [
             Paragraph("Resume Analysis &amp; Job Match Report", title_style),
             Paragraph(
-                f"Analysis ID: {_esc(_safe_str(analysis_data.get('id') or analysis_data.get('analysis_id'))[:12])}",
+                f"Analysis ID: {_esc(_safe_str(resolved_id)[:12])}",
                 meta_sub,
             ),
         ],
@@ -280,7 +287,7 @@ def generate_analysis_pdf_report(
                 Paragraph(_esc(gap.get("action", "N/A")), table_cell),
             ])
 
-        t_gaps = Table(gap_table_data, colWidths=[80, 50, 60, 65, 285])
+        t_gaps = Table(gap_table_data, colWidths=[72, 54, 58, 72, 284])
         t_gaps.setStyle(table_style_base)
         story.append(t_gaps)
         story.append(Spacer(1, 10))
@@ -321,31 +328,26 @@ def generate_analysis_pdf_report(
     ))
     story.append(Spacer(1, 4))
 
-    for idx, rec in enumerate(ats_recs[:4], start=1):
-        prio = _safe_str(rec.get("priority", "medium")).upper()
-        story.append(Paragraph(
-            f"<b>{idx}. {_esc(rec.get('title', 'Formatting advice'))}</b> [{_esc(prio)} priority]<br/>"
-            f"<i>Observation:</i> {_esc(rec.get('issue', ''))}<br/>"
-            f"<b>Action:</b> {_esc(rec.get('action', ''))}",
-            body_style,
-        ))
-        story.append(Spacer(1, 3))
-
-    # 7. Improvement roadmap
+    # 7. Improvement roadmap. Unified list already contains the ATS items, so skip
+    # anything already printed above instead of printing it twice.
     unified = analysis_data.get("unified_recommendations", []) or []
-    if unified:
+    seen_titles = {_dedupe_key(r.get("title")) for r in ats_recs}
+    roadmap = [r for r in unified if _dedupe_key(r.get("title")) not in seen_titles]
+    if roadmap:
         story.append(Spacer(1, 6))
-        story.append(Paragraph("Improvement roadmap", h2_style))
-        for idx, rec in enumerate(unified[:6], start=1):
+        heading = Paragraph("Improvement roadmap", h2_style)
+        for idx, rec in enumerate(roadmap[:6], start=1):
             prio = _safe_str(rec.get("priority", "medium")).upper()
             rec_type = _safe_str(rec.get("type", "General")).replace("_", " ").title()
-            story.append(Paragraph(
+            item = Paragraph(
                 f"<b>{idx}. [{_esc(rec_type)}] {_esc(rec.get('title', 'Suggestion'))}</b> "
-                f"— <i>{_esc(prio)} priority</i><br/>"
+                f"- <i>{_esc(prio)} priority</i><br/>"
                 f"<b>Reason:</b> {_esc(rec.get('reason', ''))}<br/>"
                 f"<b>Action:</b> {_esc(rec.get('action', ''))}",
                 body_style,
-            ))
+            )
+            # Keep the heading with the first item and each item whole, so neither is orphaned.
+            story.append(KeepTogether([heading, item] if idx == 1 else [item]))
             story.append(Spacer(1, 3.5))
 
     # Footer
