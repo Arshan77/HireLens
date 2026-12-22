@@ -46,7 +46,7 @@ export default function DashboardPage() {
       ? Math.round(history.reduce((acc, curr) => acc + (curr.overall_score || 0), 0) / history.length)
       : null;
 
-  const name = user?.email?.split('@')[0] || 'there';
+  const name = user?.full_name?.trim() || user?.email?.split('@')[0] || 'there';
 
   return (
     <AppShell>
