@@ -5,6 +5,7 @@ import ErrorAlert from '../components/common/ErrorAlert';
 import Brand from '../components/common/Brand';
 
 export default function RegisterPage() {
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -40,10 +41,16 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      await register(email, password);
+      await register(email, password, fullName.trim());
       navigate('/app', { replace: true });
     } catch (err) {
-      setError(err.message || 'Registration failed. Please try again.');
+      if (err?.status === 429) {
+        setError('Too many accounts created from this network. Please try again later.');
+      } else if (err?.status === 0) {
+        setError('Cannot reach the server. Check your connection and try again.');
+      } else {
+        setError(err.message || 'Registration failed. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -78,6 +85,23 @@ export default function RegisterPage() {
           )}
 
           <form onSubmit={handleSubmit} noValidate>
+            <div className="field">
+              <label className="lbl" htmlFor="fullName">
+                Full name <span className="opt">(optional)</span>
+              </label>
+              <input
+                id="fullName"
+                name="fullName"
+                type="text"
+                maxLength={120}
+                autoComplete="name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="input"
+                placeholder="Used on your reports"
+              />
+            </div>
+
             <div className="field">
               <label className="lbl" htmlFor="email">
                 Email address

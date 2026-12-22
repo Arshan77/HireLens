@@ -1,10 +1,12 @@
-# Render Blueprint — API + static frontend.
+# Render Blueprint — API only. The frontend is deployed on Vercel
+# (https://hirelens-blond-five.vercel.app); a second copy on Render meant two
+# builds and two URLs for the same app.
 # Database: Neon Postgres (free tier, does not expire). Render's own free Postgres expires after 30 days.
 # Create a Neon project, copy its connection string, and paste it as DATABASE_URL when Render prompts.
 #
-# NOTE: the bare names hirelens-api / hirelens-frontend are taken by another Render account,
-# so live hosts get a suffix. Keep CORS_ORIGINS, ALLOWED_HOSTS, VITE_API_URL and the CSP
-# connect-src below in sync with the addresses shown on each service's dashboard page.
+# NOTE: the bare name hirelens-api is taken by another Render account, so the live
+# host is hirelens-api-f2re.onrender.com. Keep CORS_ORIGINS and ALLOWED_HOSTS here,
+# and the CSP connect-src in vercel.json, in sync with that address.
 services:
   - type: web
     name: hirelens-api
@@ -30,35 +32,6 @@ services:
       - key: JWT_ACCESS_TOKEN_EXPIRE_MINUTES
         value: "1440"
       - key: CORS_ORIGINS
-        value: "https://hirelens-frontend-ik65.onrender.com,https://hirelens-blond-five.vercel.app"
+        value: "https://hirelens-blond-five.vercel.app"
       - key: ALLOWED_HOSTS
         value: "hirelens-api-f2re.onrender.com"
-
-  - type: web
-    name: hirelens-frontend
-    runtime: static
-    rootDir: frontend
-    buildCommand: "npm ci && npm run build"
-    staticPublishPath: ./dist
-    envVars:
-      - key: VITE_API_URL
-        value: "https://hirelens-api-f2re.onrender.com"
-      - key: VITE_API_BASE_URL
-        value: "https://hirelens-api-f2re.onrender.com"
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    headers:
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-      - path: /*
-        name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://hirelens-api-f2re.onrender.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"

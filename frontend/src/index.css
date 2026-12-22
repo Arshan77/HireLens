@@ -229,6 +229,7 @@
   }
 
   .lbl { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+  .lbl .opt { font-weight: 400; color: var(--ink-3); }
   .input {
     width: 100%; background: var(--surface); border: 1px solid var(--line);
     border-radius: var(--r-sm); padding: 12px 14px; font-size: 14px; color: var(--ink);
@@ -439,6 +440,11 @@
   .alert b { display: block; font-size: 13px; margin-bottom: 2px; }
   .alert button { margin-left: auto; background: transparent; border: 0; color: var(--bad); cursor: pointer; padding: 2px; }
   .alert button svg { width: 16px; height: 16px; }
+  .alert-ok { display: flex; align-items: center; gap: 8px; background: var(--good-bg); border: 1px solid #BBD3B2; color: var(--good); border-radius: var(--r-md); padding: 10px 14px; font-size: 13.5px; margin-bottom: 16px; }
+  .btn-danger { background: var(--bad); color: #fff; }
+  .btn-danger:hover:not(:disabled) { background: #8E3020; }
+  .danger { border-top: 1px solid var(--line); padding-top: 28px; }
+  .danger h2 { color: var(--bad); }
 
   .empty { text-align: center; padding: 52px 20px; }
   .empty .ic { width: 52px; height: 52px; border-radius: 50%; background: var(--accent-tint); color: var(--accent-strong); display: grid; place-items: center; margin: 0 auto 16px; }

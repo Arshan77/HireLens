@@ -225,3 +225,61 @@ def test_change_password_rejects_short_password(client, create_test_user):
         headers=user_info["headers"],
     )
     assert res.status_code == 422
+
+
+def test_register_stores_full_name_and_reports_use_it(client, create_test_user, create_sample_pdf_bytes):
+    res = client.post(
+        "/api/v1/auth/register",
+        json={"email": "named@example.com", "password": "Password123!", "full_name": "  Ada Lovelace  "},
+    )
+    assert res.status_code == 201
+    assert res.json()["full_name"] == "Ada Lovelace"
+
+    login = client.post(
+        "/api/v1/auth/login",
+        data={"username": "named@example.com", "password": "Password123!"},
+    )
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    assert client.get("/api/v1/auth/me", headers=headers).json()["full_name"] == "Ada Lovelace"
+
+
+def test_update_profile_full_name(client, create_test_user):
+    user_info = create_test_user(email="profile@example.com")
+    res = client.patch(
+        "/api/v1/auth/me",
+        json={"full_name": "Grace Hopper"},
+        headers=user_info["headers"],
+    )
+    assert res.status_code == 200
+    assert res.json()["full_name"] == "Grace Hopper"
+
+    cleared = client.patch("/api/v1/auth/me", json={"full_name": "   "}, headers=user_info["headers"])
+    assert cleared.status_code == 200
+    assert cleared.json()["full_name"] is None
+
+
+def test_delete_account_requires_password_and_removes_user(client, create_test_user):
+    user_info = create_test_user(email="gone@example.com", password="DeleteMe123!")
+    headers = user_info["headers"]
+
+    wrong = client.request(
+        "DELETE", "/api/v1/auth/me", json={"password": "nope"}, headers=headers
+    )
+    assert wrong.status_code == 401
+
+    ok = client.request(
+        "DELETE", "/api/v1/auth/me", json={"password": "DeleteMe123!"}, headers=headers
+    )
+    assert ok.status_code == 200
+
+    # Token no longer resolves to a user
+    assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
+
+    # Email can be registered again
+    again = client.post(
+        "/api/v1/auth/register",
+        json={"email": "gone@example.com", "password": "Fresh12345!"},
+    )
+    assert again.status_code == 201

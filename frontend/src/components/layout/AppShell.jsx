@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, FileSearch, FileText, History, LogOut } from 'lucide-react';
+import { LayoutDashboard, FileSearch, FileText, History, Settings, LogOut } from 'lucide-react';
 import { BrandMark } from '../common/Brand';
 import { useAuth } from '../../context/AuthContext';
 
@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { name: 'Analyze match', to: '/app/analyze', icon: FileSearch },
   { name: 'My resumes', to: '/app/resumes', icon: FileText },
   { name: 'History', to: '/app/history', icon: History },
+  { name: 'Settings', to: '/app/settings', icon: Settings },
 ];
 
 export default function AppShell({ children }) {

@@ -122,7 +122,7 @@ describe('Authentication Flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /create account/i }));
 
     await waitFor(() => {
-      expect(authApi.registerApi).toHaveBeenCalledWith('registered@example.com', 'ValidPassword123');
+      expect(authApi.registerApi).toHaveBeenCalledWith('registered@example.com', 'ValidPassword123', '');
       expect(authApi.loginApi).toHaveBeenCalledWith('registered@example.com', 'ValidPassword123');
     });
   });

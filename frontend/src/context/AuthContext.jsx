@@ -1,5 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { loginApi, registerApi, getMeApi } from '../api/auth';
+import {
+  loginApi,
+  registerApi,
+  getMeApi,
+  updateProfileApi,
+  changePasswordApi,
+  deleteAccountApi,
+} from '../api/auth';
 
 const AuthContext = createContext(null);
 
@@ -47,9 +54,23 @@ export function AuthProvider({ children }) {
     return userData;
   };
 
-  const register = async (email, password) => {
-    await registerApi(email, password);
+  const register = async (email, password, fullName) => {
+    await registerApi(email, password, fullName);
     return await login(email, password);
+  };
+
+  const updateProfile = async (fullName) => {
+    const updated = await updateProfileApi(fullName);
+    setUser(updated);
+    return updated;
+  };
+
+  const changePassword = (currentPassword, newPassword) =>
+    changePasswordApi(currentPassword, newPassword);
+
+  const deleteAccount = async (password) => {
+    await deleteAccountApi(password);
+    logout();
   };
 
   const logout = () => {
@@ -68,6 +89,9 @@ export function AuthProvider({ children }) {
         login,
         register,
         logout,
+        updateProfile,
+        changePassword,
+        deleteAccount,
       }}
     >
       {children}

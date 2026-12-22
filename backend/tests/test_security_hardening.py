@@ -144,3 +144,37 @@ def test_database_url_normalization():
     assert normalize_database_url("postgresql://u:p@h/db") == "postgresql+psycopg://u:p@h/db"
     assert normalize_database_url("postgresql+psycopg://u:p@h/db") == "postgresql+psycopg://u:p@h/db"
     assert normalize_database_url("sqlite:///./hirelens.db") == "sqlite:///./hirelens.db"
+
+
+def test_correct_password_is_not_blocked_by_wrong_ones(client, create_test_user):
+    """A throttled account must still accept its real password."""
+    create_test_user(email="natshare@example.com", password="CorrectPassword123!")
+
+    for _ in range(8):
+        client.post(
+            "/api/v1/auth/login",
+            data={"username": "natshare@example.com", "password": "wrong-password"},
+        )
+
+    good = client.post(
+        "/api/v1/auth/login",
+        data={"username": "natshare@example.com", "password": "CorrectPassword123!"},
+    )
+    assert good.status_code == 200, good.text
+
+
+def test_wrong_password_on_one_account_does_not_block_another(client, create_test_user):
+    create_test_user(email="first@example.com", password="FirstPassword123!")
+    create_test_user(email="second@example.com", password="SecondPassword123!")
+
+    for _ in range(8):
+        client.post(
+            "/api/v1/auth/login",
+            data={"username": "first@example.com", "password": "nope-nope"},
+        )
+
+    other = client.post(
+        "/api/v1/auth/login",
+        data={"username": "second@example.com", "password": "SecondPassword123!"},
+    )
+    assert other.status_code == 200, other.text

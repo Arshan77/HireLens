@@ -1,10 +1,10 @@
 import { request } from './client';
 
-export async function registerApi(email, password) {
+export async function registerApi(email, password, fullName) {
   const payload =
     typeof email === 'object' && email !== null
-      ? { email: email.email, password: email.password }
-      : { email, password };
+      ? { email: email.email, password: email.password, full_name: email.fullName } 
+      : { email, password, full_name: fullName };
 
   return request('/api/v1/auth/register', {
     method: 'POST',
@@ -28,6 +28,21 @@ export async function loginApi(email, password) {
     },
     body: formData.toString(),
   });
+}
+
+export async function updateProfileApi(fullName) {
+  return request('/api/v1/auth/me', { method: 'PATCH', body: { full_name: fullName } });
+}
+
+export async function changePasswordApi(currentPassword, newPassword) {
+  return request('/api/v1/auth/change-password', {
+    method: 'POST',
+    body: { current_password: currentPassword, new_password: newPassword },
+  });
+}
+
+export async function deleteAccountApi(password) {
+  return request('/api/v1/auth/me', { method: 'DELETE', body: { password } });
 }
 
 export async function getMeApi() {

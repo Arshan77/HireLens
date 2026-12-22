@@ -9,6 +9,7 @@ import AnalyzePage from './pages/AnalyzePage';
 import ResultsPage from './pages/ResultsPage';
 import HistoryPage from './pages/HistoryPage';
 import ResumesPage from './pages/ResumesPage';
+import SettingsPage from './pages/SettingsPage';
 import LoadingSpinner from './components/common/LoadingSpinner';
 
 function ProtectedRoute({ children }) {
@@ -60,6 +61,7 @@ export default function App() {
       <Route path="/app/results/:analysisId" element={<ProtectedRoute><ResultsPage /></ProtectedRoute>} />
       <Route path="/app/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
       <Route path="/app/resumes" element={<ProtectedRoute><ResumesPage /></ProtectedRoute>} />
+      <Route path="/app/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

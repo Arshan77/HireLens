@@ -29,7 +29,14 @@ export default function LoginPage() {
       await login(email, password);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err.message || 'Login failed. Please check your credentials.');
+      // A 429 or a network failure is not a credentials problem; say so plainly.
+      if (err?.status === 429) {
+        setError('Too many sign-in attempts. Please wait a few minutes and try again.');
+      } else if (err?.status === 0) {
+        setError('Cannot reach the server. Check your connection and try again.');
+      } else {
+        setError(err.message || 'Login failed. Please check your credentials.');
+      }
     } finally {
       setLoading(false);
     }
