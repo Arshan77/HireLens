@@ -283,3 +283,17 @@ def test_delete_account_requires_password_and_removes_user(client, create_test_u
         json={"email": "gone@example.com", "password": "Fresh12345!"},
     )
     assert again.status_code == 201
+
+
+def test_cors_preflight_allows_patch_for_profile_update(client):
+    """The settings page PATCHes /auth/me; preflight must permit it."""
+    res = client.options(
+        "/api/v1/auth/me",
+        headers={
+            "Origin": "http://localhost:5174",
+            "Access-Control-Request-Method": "PATCH",
+            "Access-Control-Request-Headers": "content-type,authorization",
+        },
+    )
+    assert res.status_code == 200
+    assert "PATCH" in res.headers["access-control-allow-methods"]
