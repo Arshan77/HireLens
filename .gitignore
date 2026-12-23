@@ -56,3 +56,6 @@ uploads/*
 .env
 .env.*
 !.env.example
+
+# Keep local tool settings out of git
+.claude/
